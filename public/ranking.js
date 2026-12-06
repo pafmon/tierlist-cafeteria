@@ -58,6 +58,7 @@
   async function load() {
     const q = token ? `?token=${encodeURIComponent(token)}` : '';
     data = await api(`/api/rounds/${encodeURIComponent(slug)}/ranking${q}`, { admin: true });
+    bank = data.bank || null;
     render();
   }
 
@@ -149,5 +150,4 @@
   });
 
   load().catch((err) => window.TL.showError(app, err.message));
-  api('/api/questions').then((b) => { bank = b; if (data) render(); }).catch(() => {});
 })();

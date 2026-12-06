@@ -338,9 +338,9 @@
   api(`/api/ballot/${encodeURIComponent(token)}`)
     .then((data) => {
       state = data;
+      // Las vistas por bloques y de mapa usan las preguntas del ranking con sus relaciones.
+      bank = data.bank || null;
       render();
-      // Las vistas alternativas necesitan las relaciones entre preguntas; si fallan, queda el tablero.
-      api('/api/questions').then((b) => { bank = b; document.getElementById('viewTabs').hidden = false; }).catch(() => {});
     })
     .catch((err) => window.TL.showError(app, err.status === 404 ? 'Este enlace no es válido o el ranking se ha eliminado.' : err.message));
 })();

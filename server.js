@@ -10,24 +10,18 @@ const express = require('express');
 const { createStore } = require('./src/store');
 const { computeRanking } = require('./src/ranking');
 const { joinIdentity } = require('./src/participants');
-const { publicQuestions } = require('./src/questions');
 const DEFAULT_BANK = require('./questions.json');
-const { toCsv, importCsv } = require('./src/questions-csv');
+const { validateBank, validateConfig, exportConfig, publicBank, subsetBank } = require('./src/round-config');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_KEY = process.env.ADMIN_KEY || '';
 const DEFAULT_TIERS = ['S', 'A', 'B', 'C', 'D'];
 const VISIBILITY = ['public', 'afterSubmit', 'admin'];
 
-// Banco de preguntas activo: el importado en la base de datos o, si no hay, questions.json.
-let data = DEFAULT_BANK;
-let BY_ID = {};
-let PUBLIC_QUESTIONS = null;
-function setBank(bank) {
-  data = bank;
-  BY_ID = Object.fromEntries(bank.questions.map((q) => [q.id, q]));
-  PUBLIC_QUESTIONS = publicQuestions(bank);
-}
+// Plantilla para crear rankings nuevos: el banco que se importó antes de que cada ranking
+// tuviera sus propias preguntas o, si no hay, questions.json.
+let TEMPLATE = { ...DEFAULT_BANK, theme: 'IA y educación' };
+const byId = (r) => Object.fromEntries(r.questions.map((q) => [q.id, q]));
 
 if (!ADMIN_KEY) {
   console.warn('⚠️  ADMIN_KEY no definida: el panel de administración está desactivado.');
@@ -91,7 +85,8 @@ function publicRound(r) {
     mode: r.mode,
     allowAnonymous: allowsAnonymous(r),
     rankingVisibility: r.rankingVisibility,
-    questions: r.questionIds.filter((id) => BY_ID[id]).map((id) => BY_ID[id]),
+    theme: r.theme || '',
+    questions: r.questions,
   };
 }
 function validatePlacements(round, placements) {
@@ -128,12 +123,21 @@ const DEFAULT_TIER_LABELS = {
 // ---------- app ----------
 async function main() {
   const store = await createStore();
-  setBank((await store.getQuestionBank()) || DEFAULT_BANK);
+  // Los rankings creados cuando había un banco global pasan a guardar una copia de sus preguntas.
+  const legacy = await store.getQuestionBank();
+  if (legacy) TEMPLATE = { ...legacy, theme: 'IA y educación' };
+  for (const r of await store.listRounds()) {
+    if (Array.isArray(r.questions)) continue;
+    const bank = subsetBank(TEMPLATE, r.questionIds || []);
+    const order = Object.fromEntries((r.questionIds || []).map((id, i) => [id, i]));
+    bank.questions.sort((a, b) => order[a.id] - order[b.id]);
+    await store.updateRound(r.slug, { ...bank, questionIds: bank.questions.map((q) => q.id), theme: r.theme ?? TEMPLATE.theme });
+  }
   const app = express();
   app.set('trust proxy', true);
   app.disable('x-powered-by');
-  const smallJson = express.json({ limit: '50kb' });
-  app.use((req, res, next) => (req.path === '/api/admin/questions/import' ? next() : smallJson(req, res, next)));
+  // Las preguntas de un ranking viajan completas al crearlo, editarlo o importarlo.
+  app.use(express.json({ limit: '2mb' }));
   app.use((req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');
     res.set('Referrer-Policy', 'no-referrer');
@@ -156,12 +160,6 @@ async function main() {
   }));
 
   // ---------- API pública ----------
-  app.get('/api/questions', (req, res) => res.json(PUBLIC_QUESTIONS));
-  app.get('/api/questions.csv', (req, res) => {
-    res.set('Content-Type', 'text/csv; charset=utf-8');
-    res.set('Content-Disposition', 'attachment; filename="preguntas-cafeteria.csv"');
-    res.send(toCsv(data));
-  });
 
   app.get('/api/rounds/:slug', wrap(async (req, res) => {
     const r = await store.getRound(req.params.slug);
@@ -188,7 +186,10 @@ async function main() {
     if (!b) return res.status(404).json({ error: 'Enlace no válido' });
     const r = await store.getRound(b.roundSlug);
     if (!r) return res.status(404).json({ error: 'El ranking ya no existe' });
-    res.json({ name: b.name, anonymous: Boolean(b.anonymous), placements: b.placements || {}, submittedAt: b.submittedAt, round: publicRound(r), blocks: data.blocks });
+    // Si se han quitado preguntas del ranking, desaparecen también de la tier list.
+    const ids = new Set(r.questionIds);
+    const placements = Object.fromEntries(Object.entries(b.placements || {}).map(([t, arr]) => [t, (arr || []).filter((id) => ids.has(id))]));
+    res.json({ name: b.name, anonymous: Boolean(b.anonymous), placements, submittedAt: b.submittedAt, round: publicRound(r), blocks: r.blocks, bank: publicBank(r) });
   }));
 
   app.put('/api/ballot/:token', wrap(async (req, res) => {
@@ -229,7 +230,7 @@ async function main() {
       }
       if (!r) return res.status(404).json({ error: 'Sin ranking disponible' });
     }
-    const ranking = computeRanking(r, await store.listBallots(r.slug), BY_ID);
+    const ranking = computeRanking(r, await store.listBallots(r.slug), byId(r));
     res.json({
       round: { slug: r.slug, title: r.title },
       participants: ranking.participants,
@@ -252,7 +253,7 @@ async function main() {
     if (!r) return res.json({ round: null, scores: null });
     let scores = null;
     if (await canSeeRanking(r, req)) {
-      const ranking = computeRanking(r, await store.listBallots(r.slug), BY_ID);
+      const ranking = computeRanking(r, await store.listBallots(r.slug), byId(r));
       if (ranking.participants) {
         scores = {
           round: { slug: r.slug, title: r.title },
@@ -264,12 +265,14 @@ async function main() {
     const open = r.mode === 'open' && r.status === 'open';
     res.json({
       round: {
-        slug: r.slug, title: r.title, status: r.status,
-        questionIds: r.questionIds.filter((id) => BY_ID[id]),
+        slug: r.slug, title: r.title, status: r.status, theme: r.theme || '',
         joinUrl: open ? `/o/${r.slug}` : null,
+        // Por qué no hay botón para participar (lo usa la página principal para explicarlo).
+        joinState: open ? 'open' : r.status !== 'open' ? 'closed' : 'personal',
         allowAnonymous: allowsAnonymous(r),
         rankingUrl: r.rankingVisibility === 'public' ? `/r/${r.slug}` : null,
       },
+      bank: publicBank(r),
       scores,
     });
   }));
@@ -288,8 +291,9 @@ async function main() {
     const ballots = await store.listBallots(r.slug);
     res.json({
       round: { slug: r.slug, title: r.title, status: r.status },
-      blocks: data.blocks,
-      ...computeRanking(r, ballots, BY_ID),
+      blocks: r.blocks,
+      bank: publicBank(r),
+      ...computeRanking(r, ballots, byId(r)),
     });
   }));
 
@@ -301,19 +305,8 @@ async function main() {
     next();
   });
 
-  admin.get('/questions', (req, res) => res.json(data));
-
-  // Importa un CSV. Con dryRun solo valida y devuelve el resumen de cambios.
-  admin.post('/questions/import', express.json({ limit: '2mb' }), wrap(async (req, res) => {
-    const body = req.body || {};
-    const result = importCsv(body.csv, data, { mode: body.mode, usedIds: await store.usedQuestionIds() });
-    if (!result.ok) return res.status(400).json({ error: 'El CSV tiene errores', errors: result.errors, warnings: result.warnings });
-    if (!body.dryRun) {
-      await store.saveQuestionBank(result.bank);
-      setBank(result.bank);
-    }
-    res.json({ applied: !body.dryRun, summary: result.summary, warnings: result.warnings });
-  }));
+  // Plantilla de ejemplo para empezar un ranking nuevo.
+  admin.get('/template', (req, res) => res.json(publicBank(TEMPLATE)));
 
   admin.get('/rounds', wrap(async (req, res) => {
     const rounds = await store.listRounds();
@@ -342,33 +335,68 @@ async function main() {
     return raw.map(cleanName).filter(Boolean).slice(0, 1000);
   }
 
-  admin.post('/rounds', wrap(async (req, res) => {
-    const body = req.body || {};
-    const title = cleanName(body.title) || 'Ranking sin título';
-    const questionIds = (Array.isArray(body.questionIds) ? body.questionIds : []).filter((id) => BY_ID[id]);
-    const unique = [...new Set(questionIds)];
-    if (unique.length < 2) return res.status(400).json({ error: 'Elige al menos 2 preguntas' });
-    const mode = body.mode === 'open' ? 'open' : 'tokens';
-    const allowAnonymous = body.allowAnonymous !== false;
-    const rankingVisibility = VISIBILITY.includes(body.rankingVisibility) ? body.rankingVisibility : 'afterSubmit';
+  const bankError = (res, v) => res.status(400).json({ error: v.errors[0] || 'Las preguntas tienen errores', errors: v.errors, warnings: v.warnings });
+
+  async function createRound(fields, body) {
+    const title = cleanName(fields.title) || 'Ranking sin título';
     const round = {
       slug: `${slugify(title)}-${randomId(4).toLowerCase()}`,
       title,
-      description: String(body.description || '').slice(0, 500),
-      questionIds: unique,
+      theme: cleanName(fields.theme).slice(0, 120),
+      description: String(fields.description || '').slice(0, 500),
+      blocks: fields.blocks,
+      questions: fields.questions,
+      relations: fields.relations,
+      questionIds: fields.questions.map((q) => q.id),
       tiers: DEFAULT_TIERS,
       tierLabels: DEFAULT_TIER_LABELS,
-      mode,
-      allowAnonymous,
+      mode: fields.mode === 'tokens' ? 'tokens' : 'open',
+      allowAnonymous: fields.allowAnonymous !== false,
       status: 'open',
-      rankingVisibility,
+      rankingVisibility: VISIBILITY.includes(fields.rankingVisibility) ? fields.rankingVisibility : 'public',
       createdAt: now(),
     };
     await store.insertRound(round);
     if (body.isDefault === true) await store.setSetting('defaultRound', round.slug);
     const ballots = namesFrom(body).map((n) => newBallot(round.slug, n));
     await store.insertBallots(ballots);
-    res.status(201).json({ round, participants: ballots.map((b) => participantView(req, b)) });
+    return { round, participants: ballots };
+  }
+
+  // Qué cambia en las preguntas de un ranking al guardar o importar.
+  async function bankChanges(r, bank) {
+    const before = new Set(r ? r.questionIds : []);
+    const after = new Set(bank.questions.map((q) => q.id));
+    const removed = [...before].filter((id) => !after.has(id));
+    const voted = new Set();
+    if (r && removed.length) {
+      for (const b of await store.listBallots(r.slug)) for (const arr of Object.values(b.placements || {})) for (const id of arr || []) voted.add(id);
+    }
+    return {
+      total: bank.questions.length, blocks: bank.blocks.length, relations: bank.relations.length,
+      added: [...after].filter((id) => !before.has(id)), removed,
+      removedWithVotes: removed.filter((id) => voted.has(id)),
+    };
+  }
+
+  admin.post('/rounds', wrap(async (req, res) => {
+    const body = req.body || {};
+    const v = validateBank(body);
+    if (!v.ok) return bankError(res, v);
+    const { round, participants } = await createRound({ ...body, ...v.bank }, body);
+    res.status(201).json({ round, participants: participants.map((b) => participantView(req, b)) });
+  }));
+
+  // Crea un ranking a partir de un JSON exportado (o el antiguo questions.json). Con dryRun solo lo valida.
+  admin.post('/rounds/import', wrap(async (req, res) => {
+    const body = req.body || {};
+    const v = validateConfig(body.config);
+    if (!v.ok) return res.status(400).json({ error: 'El JSON tiene errores', errors: v.errors, warnings: v.warnings });
+    const c = v.config;
+    const summary = { ...(await bankChanges(null, c)), title: c.title || 'Ranking importado', theme: c.theme || '' };
+    if (body.dryRun) return res.json({ applied: false, summary, warnings: v.warnings });
+    const { round } = await createRound({ ...c, ...c.settings, title: c.title || 'Ranking importado' }, body);
+    res.status(201).json({ applied: true, round, summary, warnings: v.warnings });
   }));
 
   admin.get('/rounds/:slug', wrap(async (req, res) => {
@@ -398,10 +426,11 @@ async function main() {
     if (typeof body.title === 'string' && cleanName(body.title)) patch.title = cleanName(body.title);
     if (typeof body.description === 'string') patch.description = body.description.slice(0, 500);
     if (typeof body.allowAnonymous === 'boolean') patch.allowAnonymous = body.allowAnonymous;
-    if (Array.isArray(body.questionIds)) {
-      const ids = [...new Set(body.questionIds.filter((id) => BY_ID[id]))];
-      if (ids.length < 2) return res.status(400).json({ error: 'Elige al menos 2 preguntas' });
-      patch.questionIds = ids;
+    if (typeof body.theme === 'string') patch.theme = cleanName(body.theme).slice(0, 120);
+    if (Array.isArray(body.questions)) {
+      const v = validateBank(body);
+      if (!v.ok) return bankError(res, v);
+      Object.assign(patch, v.bank, { questionIds: v.bank.questions.map((q) => q.id) });
     }
     if (body.isDefault === true) await store.setSetting('defaultRound', r.slug);
     res.json(Object.keys(patch).length ? await store.updateRound(r.slug, patch) : r);
@@ -441,12 +470,37 @@ async function main() {
     res.send('﻿' + lines.join('\r\n') + '\r\n');
   }));
 
+  // Configuración completa del ranking (nombre, temática, ajustes y preguntas) para guardarla o reutilizarla.
+  admin.get('/rounds/:slug/config.json', wrap(async (req, res) => {
+    const r = await store.getRound(req.params.slug);
+    if (!r) return res.status(404).json({ error: 'Ranking no encontrado' });
+    res.set('Content-Disposition', `attachment; filename="configuracion-${r.slug}.json"`);
+    res.json(exportConfig(r));
+  }));
+
+  // Sustituye la configuración de un ranking por la de un JSON. Con dryRun solo lo valida.
+  admin.put('/rounds/:slug/config', wrap(async (req, res) => {
+    const r = await store.getRound(req.params.slug);
+    if (!r) return res.status(404).json({ error: 'Ranking no encontrado' });
+    const body = req.body || {};
+    const v = validateConfig(body.config);
+    if (!v.ok) return res.status(400).json({ error: 'El JSON tiene errores', errors: v.errors, warnings: v.warnings });
+    const c = v.config;
+    const summary = await bankChanges(r, c);
+    if (body.dryRun) return res.json({ applied: false, summary, warnings: v.warnings });
+    const patch = { blocks: c.blocks, questions: c.questions, relations: c.relations, questionIds: c.questions.map((q) => q.id), ...c.settings };
+    if (c.title) patch.title = cleanName(c.title);
+    if (c.theme !== undefined) patch.theme = c.theme;
+    if (c.description !== undefined) patch.description = c.description.slice(0, 500);
+    res.json({ applied: true, round: await store.updateRound(r.slug, patch), summary, warnings: v.warnings });
+  }));
+
   admin.get('/rounds/:slug/export.json', wrap(async (req, res) => {
     const r = await store.getRound(req.params.slug);
     if (!r) return res.status(404).json({ error: 'Ranking no encontrado' });
     const ballots = await store.listBallots(r.slug);
     res.set('Content-Disposition', `attachment; filename="ranking-${r.slug}.json"`);
-    res.json({ round: r, ballots, ranking: computeRanking(r, ballots, BY_ID) });
+    res.json({ round: r, ballots, ranking: computeRanking(r, ballots, byId(r)) });
   }));
 
   app.use('/api/admin', admin);

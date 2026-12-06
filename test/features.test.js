@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { joinIdentity, ANONYMOUS_NAME } = require('../src/participants');
-const { relatedMap, publicQuestions } = require('../src/questions');
+const { relatedMap, publicBank } = require('../src/round-config');
 const data = require('../questions.json');
 
 test('el enlace general acepta nombre o participación anónima', () => {
@@ -19,12 +19,12 @@ test('las relaciones son simétricas e ignoran ids desconocidos', () => {
   assert.deepStrictEqual(relatedMap(d), { A: ['B', 'C'], B: ['A'], C: ['A'] });
 });
 
-test('el banco real de preguntas tiene relaciones válidas', () => {
+test('la plantilla de ejemplo tiene relaciones válidas', () => {
   const ids = new Set(data.questions.map((q) => q.id));
   for (const [a, b] of data.relations) {
     assert.ok(ids.has(a) && ids.has(b), `relación con id desconocido: ${a}-${b}`);
   }
-  const pub = publicQuestions(data);
+  const pub = publicBank(data);
   assert.strictEqual(pub.questions.length, data.questions.length);
   assert.ok(pub.questions.every((q) => q.related.length > 0), 'toda pregunta tiene al menos una relación');
   assert.ok(pub.questions.every((q) => !('icon' in q)));

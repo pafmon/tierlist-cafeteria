@@ -5,6 +5,7 @@
 //   ex.blocks()  → nodo con la jerarquía bloque → pregunta → relacionadas
 //   ex.map()     → nodo con el diagrama radial y el panel de detalle
 //
+// emptyDetail(select), si existe, sustituye al texto "Cómo leerlo" del panel cuando no hay ninguna pregunta elegida.
 // annotate(q) puede devolver { badge: Node, detail: Node, prefix: '1', color: '#…', weight: 0..1 }.
 // onOpen(id), si existe, añade una acción por pregunta (por ejemplo, colocarla en la tier list).
 // scores: promesa o valor { round: { title }, participants, scores: [{ id, pos, score, votes }] } con la
@@ -147,7 +148,7 @@ window.TL.explorer = (opts) => {
   function renderMap() {
     const n = questions.length;
     const size = 760, c = size / 2;
-    const R = n <= 16 ? 150 : 172;
+    const R = opts.radius || (n <= 16 ? 150 : 172);
     const GAP = n <= 16 ? 0.6 : 1.5;
     const order = blocks.flatMap((b) => questions.filter((q) => q.block === b.id));
     const slots = order.length + GAP * blocks.length;
@@ -190,7 +191,8 @@ window.TL.explorer = (opts) => {
       const deg = (a * 180) / Math.PI;
       const left = Math.cos(a) < 0;
       const raw = (an.prefix ? `${an.prefix} · ` : '') + q.title;
-      const label = raw.length > 32 ? raw.slice(0, 31) + '…' : raw;
+      const max = opts.labelMax || 32;
+      const label = raw.length > max ? raw.slice(0, max - 1) + '…' : raw;
       const lx = c + (R + 14) * Math.cos(a), ly = c + (R + 14) * Math.sin(a);
       const filled = an.color || (q.top10 && !opts.hideTop10 ? tone[q.block] : null);
       const radius = an.weight !== undefined && an.weight !== null ? 3 + 5 * an.weight : (filled ? 4.5 : 3.5);
@@ -244,6 +246,7 @@ window.TL.explorer = (opts) => {
     const box = root && root.querySelector('.reldetail');
     if (!box) return;
     if (!selected || !byId[selected]) {
+      if (opts.emptyDetail) { window.TL.mount(box, ...[].concat(opts.emptyDetail(select))); return; }
       window.TL.mount(box,
         el('div', { class: 'eyebrow' }, 'Cómo leerlo'),
         el('p', { class: 'small', style: { color: 'var(--ink-2)' } },

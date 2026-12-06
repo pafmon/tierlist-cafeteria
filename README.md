@@ -2,7 +2,7 @@
 
 Aplicación web para que un grupo ordene en una **tier list** (S, A, B, C, D) las preguntas de debate sobre IA y educación y vea un **ranking agregado**.
 
-- `/admin`: crear rondas, elegir preguntas, pegar nombres y obtener un enlace personal por persona, ver quién ha votado, descargar CSV, cerrar la ronda.
+- `/admin`: crear rankings con sus propias preguntas (desde la plantilla, copiando otro ranking o importando un JSON), editar sus preguntas, bloques y relaciones, pegar nombres y obtener un enlace personal por persona, ver quién ha votado, descargar CSV, cerrar la ronda.
 - `/t/<token>`: tier list del participante (arrastrar y soltar, autoguardado).
 - `/o/<ronda>`: enlace abierto opcional, cada persona escribe su nombre.
 - `/r/<ronda>`: ranking ("Más interesantes", "Más polarizadoras", modo proyector).
@@ -83,7 +83,8 @@ src/store.js            operaciones de la app (rondas, papeletas) con API MongoD
 src/db/index.js         elige el controlador (local/atlas) según la configuración
 src/db/nedb-driver.js   adaptador NeDB con la interfaz del driver de MongoDB
 src/ranking.js          cálculo del ranking
-questions.json          preguntas, iconos y bloques
+src/round-config.js     preguntas de cada ranking: validación, importación y exportación en JSON
+questions.json          plantilla de ejemplo para crear rankings nuevos
 public/                 páginas: admin, tier list, ranking, enlace abierto
 render.yaml             blueprint de Render
 test/                   tests (node --test)

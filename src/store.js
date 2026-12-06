@@ -64,18 +64,10 @@ class Store {
   async deleteBallot(token) {
     await this.ballots.deleteOne({ token });
   }
-  // Banco de preguntas importado (si no hay ninguno se usa questions.json).
+  // Banco de preguntas global de versiones anteriores (solo se lee para migrar los rankings antiguos).
   async getQuestionBank() {
     const doc = await this.settings.findOne({ key: 'questionBank' });
     return doc ? { blocks: doc.blocks, questions: doc.questions, relations: doc.relations || [] } : null;
-  }
-  async saveQuestionBank(bank) {
-    const { blocks, questions, relations } = bank;
-    await this.settings.updateOne(
-      { key: 'questionBank' },
-      { $set: { key: 'questionBank', blocks, questions, relations, updatedAt: new Date().toISOString() } },
-      { upsert: true }
-    );
   }
   async getSetting(key) {
     const doc = await this.settings.findOne({ key });
@@ -83,11 +75,6 @@ class Store {
   }
   async setSetting(key, value) {
     await this.settings.updateOne({ key }, { $set: { key, value } }, { upsert: true });
-  }
-  async usedQuestionIds() {
-    const ids = new Set();
-    for (const r of await this.rounds.find({}).toArray()) for (const id of r.questionIds || []) ids.add(id);
-    return [...ids];
   }
 }
 
