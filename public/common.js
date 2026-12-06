@@ -100,6 +100,24 @@ window.TL = (() => {
     }
   }
 
+  // Puntuación del ranking: índice por pregunta con un peso de 0 (menos) a 1 (más) entre las votadas.
+  function scoreIndex(d) {
+    const list = (d && d.scores) || [];
+    const voted = list.filter((s) => s.votes > 0);
+    if (!voted.length) return null;
+    const vals = voted.map((s) => s.score);
+    const min = Math.min(...vals), max = Math.max(...vals);
+    return Object.fromEntries(list.map((s) => [s.id, { ...s, weight: s.votes ? (max > min ? (s.score - min) / (max - min) : 0.5) : null }]));
+  }
+  const LOW = [0xef, 0xdc, 0xdf], HIGH = [0x7a, 0x23, 0x33];
+  function scoreColor(w) { return `rgb(${LOW.map((l, i) => Math.round(l + (HIGH[i] - l) * w)).join(',')})`; }
+  // Preferencias de las vistas (colorear / ordenar), compartidas entre pantallas.
+  const PREFS_KEY = 'cafeteria:blocksView';
+  function viewPrefs() {
+    try { return { color: false, sort: false, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch (_) { return { color: false, sort: false }; }
+  }
+  function saveViewPrefs(p) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (_) { /* privado */ } }
+
   function tierColor(t) { return TIER_COLORS[t] || 'var(--line-strong)'; }
   function tierInk(t) { return TIER_INKS[t] || 'var(--ink)'; }
 
@@ -117,5 +135,5 @@ window.TL = (() => {
     container.replaceChildren(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
   }
 
-  return { api, el, toast, copy, tierColor, tierInk, icon, cleanTitle, fmtDate, showError, mount };
+  return { api, el, toast, copy, scoreIndex, scoreColor, viewPrefs, saveViewPrefs, tierColor, tierInk, icon, cleanTitle, fmtDate, showError, mount };
 })();

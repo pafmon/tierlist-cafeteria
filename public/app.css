@@ -476,3 +476,7 @@ body.landing .explore { margin-top: 64px; }
   .hero-inner { padding: 16px 16px 32px; }
   .hero-top nav .btn { padding: 4px 8px; }
 }
+.qcard { position: relative; }
+.qcard .qscore { position: absolute; top: 4px; right: 6px; font-size: 0.6875rem; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1; }
+.qcard:has(.qscore) .t { padding-right: 16px; }
+.board-score { margin-bottom: 16px; }

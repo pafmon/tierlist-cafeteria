@@ -94,6 +94,53 @@
   let selectedQ = null;
   let scoresPromise = null;
 
+  // ---------- colorear las fichas del tablero según el ranking ----------
+  let boardScores = null; // null = cargando; false = sin ranking; objeto = índice por pregunta
+  let boardScoreData = null;
+  const getScores = () => scoresPromise
+    || (scoresPromise = api(`/api/scores?slug=${encodeURIComponent(state.round.slug)}&token=${encodeURIComponent(token)}`).catch(() => null));
+
+  function paintCards() {
+    const on = boardScores && window.TL.viewPrefs().color;
+    for (const c of document.querySelectorAll('.qcard')) {
+      const s = on && boardScores[c.dataset.id];
+      c.querySelector('.qscore')?.remove();
+      if (s && s.votes) {
+        c.style.boxShadow = `inset 4px 0 0 ${window.TL.scoreColor(s.weight)}`;
+        c.append(el('span', { class: 'qscore', title: `Posición ${s.pos} en el ranking · ${s.score.toFixed(2)} puntos` }, `${s.pos}º`));
+      } else {
+        c.style.boxShadow = '';
+      }
+    }
+  }
+
+  function boardScoreBar() {
+    const bar = el('div', { class: 'score-bar board-score', id: 'boardScore' });
+    const paint = () => {
+      const usable = Boolean(boardScores);
+      const input = el('input', { type: 'checkbox', checked: usable && window.TL.viewPrefs().color, disabled: !usable, onchange: (e) => {
+        window.TL.saveViewPrefs({ ...window.TL.viewPrefs(), color: e.target.checked });
+        paintCards();
+        paint();
+      } });
+      const note = boardScores === null ? 'Cargando el ranking…'
+        : boardScores === false ? 'Aún no hay ranking con votos que puedas ver.'
+          : `Según el ranking de la ronda · ${boardScoreData.participants} ${boardScoreData.participants === 1 ? 'persona' : 'personas'}`;
+      bar.replaceChildren(
+        el('label', { class: 'switch' + (usable ? '' : ' disabled') }, input, el('span', { class: 'track', 'aria-hidden': 'true' }), 'Colorear por puntuación'),
+        el('span', { class: 'muted small score-note' }, note),
+        usable && window.TL.viewPrefs().color ? el('span', { class: 'score-scale small muted', 'aria-hidden': 'true' }, 'menos', el('i'), 'más') : null);
+    };
+    paint();
+    getScores().then((d) => {
+      boardScores = window.TL.scoreIndex(d) || false;
+      boardScoreData = d;
+      paint();
+      paintCards();
+    });
+    return bar;
+  }
+
   function tierBadge(t) {
     if (t === 'tray') return el('span', { class: 'tier-badge empty' }, 'Sin clasificar');
     return el('span', { class: 'tier-badge' },
@@ -108,7 +155,7 @@
       questions: bank.questions,
       onlyIds: state.round.questions.map((q) => q.id),
       hideTop10: true,
-      scores: scoresPromise || (scoresPromise = api(`/api/scores?slug=${encodeURIComponent(state.round.slug)}&token=${encodeURIComponent(token)}`).catch(() => null)),
+      scores: getScores(),
       selected: selectedQ,
       onSelect: (id) => { selectedQ = id; },
       openLabel: readOnly ? 'Ver' : 'Colocar',
@@ -139,6 +186,7 @@
     document.getElementById('explorerView').hidden = v === 'board';
     for (const b of document.querySelectorAll('#viewTabs .btn')) b.classList.toggle('active', b.dataset.view === v);
     if (v !== 'board') refreshExplorer();
+    else { const bar = document.getElementById('boardScore'); if (bar) { bar.replaceWith(boardScoreBar()); paintCards(); } }
   }
 
   function viewTabs() {
@@ -241,6 +289,7 @@
       round.description ? el('p', { class: 'lead' }, round.description) : null,
       viewTabs(),
       el('div', { id: 'boardView' },
+        boardScoreBar(),
         el('div', { class: 'tiers' }, rows),
         el('div', { class: 'tray-wrap' }, el('h2', {}, 'Sin clasificar'), tray)),
       el('div', { id: 'explorerView', hidden: true })

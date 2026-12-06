@@ -29,28 +29,18 @@ window.TL.explorer = (opts) => {
   let root = null;
 
   // ---------- puntuación del ranking actual ----------
-  const PREFS_KEY = 'cafeteria:blocksView';
-  let prefs = { color: false, sort: false };
-  try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch (_) { /* sin preferencias */ }
+  let prefs = window.TL.viewPrefs();
   let scoreState = opts.scores ? 'loading' : 'off'; // off | loading | none | ok
   let scoreData = null;
   let scoreById = {};
   let blocksWrap = null;
   if (opts.scores) {
     Promise.resolve(opts.scores).then((d) => {
-      const list = (d && d.scores) || [];
-      const voted = list.filter((s) => s.votes > 0);
-      if (!voted.length) { scoreState = 'none'; } else {
-        scoreState = 'ok';
-        scoreData = d;
-        const vals = voted.map((s) => s.score);
-        const min = Math.min(...vals), max = Math.max(...vals);
-        for (const s of list) scoreById[s.id] = { ...s, weight: s.votes ? (max > min ? (s.score - min) / (max - min) : 0.5) : null };
-      }
+      const idx = window.TL.scoreIndex(d);
+      if (!idx) { scoreState = 'none'; } else { scoreState = 'ok'; scoreData = d; scoreById = idx; }
     }).catch(() => { scoreState = 'none'; }).then(() => { if (blocksWrap) paintBlocks(); });
   }
-  const LOW = [0xef, 0xdc, 0xdf], HIGH = [0x7a, 0x23, 0x33];
-  const scoreColor = (w) => `rgb(${LOW.map((l, i) => Math.round(l + (HIGH[i] - l) * w)).join(',')})`;
+  const scoreColor = window.TL.scoreColor;
 
   function scoreChip(q) {
     const s = scoreById[q.id];
@@ -65,8 +55,8 @@ window.TL.explorer = (opts) => {
     const usable = scoreState === 'ok';
     const sw = (key, label) => el('label', { class: 'switch' + (usable ? '' : ' disabled') },
       el('input', { type: 'checkbox', checked: usable && prefs[key], disabled: !usable, onchange: (e) => {
-        prefs[key] = e.target.checked;
-        try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) { /* privado */ }
+        prefs = { ...window.TL.viewPrefs(), [key]: e.target.checked };
+        window.TL.saveViewPrefs(prefs);
         paintBlocks();
       } }),
       el('span', { class: 'track', 'aria-hidden': 'true' }), label);
