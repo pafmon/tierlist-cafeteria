@@ -386,3 +386,20 @@ input:disabled { background: var(--subtle); color: var(--muted); }
 }
 .map-legend { row-gap: 8px; }
 .qgroup > summary .swatch { align-self: flex-start; margin-top: 10px; }
+
+/* ---------- importar / exportar preguntas ---------- */
+.file-input { font: inherit; font-size: var(--fs-sm); color: var(--ink-2); }
+.file-input::file-selector-button {
+  font: inherit; font-size: var(--fs-sm); font-weight: 500; margin-right: 12px; padding: 7px 16px; cursor: pointer;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink);
+  transition: background-color var(--t);
+}
+.file-input::file-selector-button:hover { background: var(--subtle); }
+.preview { border-radius: var(--radius); padding: 16px 24px; border: 1px solid var(--line); background: var(--bg); }
+.preview.err { background: #fbefee; border-color: #efd3d0; color: var(--err); }
+.preview ul { margin: 0; padding-left: 18px; }
+.preview .small + .small { margin-top: 4px; }
+.warn-list { color: var(--warn); margin-top: 8px !important; }
+.csv-help summary { cursor: pointer; color: var(--accent); width: fit-content; }
+.csv-help ul { margin: 8px 0 0; padding-left: 18px; color: var(--ink-2); }
+.csv-help li + li { margin-top: 4px; }

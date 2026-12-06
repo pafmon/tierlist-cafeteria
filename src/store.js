@@ -17,6 +17,7 @@ class Store {
   async init() {
     this.rounds = this.db.collection('rounds');
     this.ballots = this.db.collection('ballots');
+    this.settings = this.db.collection('settings');
     await this.rounds.createIndex({ slug: 1 }, { unique: true });
     await this.ballots.createIndex({ token: 1 }, { unique: true });
     await this.ballots.createIndex({ roundSlug: 1 });
@@ -62,6 +63,24 @@ class Store {
   }
   async deleteBallot(token) {
     await this.ballots.deleteOne({ token });
+  }
+  // Banco de preguntas importado (si no hay ninguno se usa questions.json).
+  async getQuestionBank() {
+    const doc = await this.settings.findOne({ key: 'questionBank' });
+    return doc ? { blocks: doc.blocks, questions: doc.questions, relations: doc.relations || [] } : null;
+  }
+  async saveQuestionBank(bank) {
+    const { blocks, questions, relations } = bank;
+    await this.settings.updateOne(
+      { key: 'questionBank' },
+      { $set: { key: 'questionBank', blocks, questions, relations, updatedAt: new Date().toISOString() } },
+      { upsert: true }
+    );
+  }
+  async usedQuestionIds() {
+    const ids = new Set();
+    for (const r of await this.rounds.find({}).toArray()) for (const id of r.questionIds || []) ids.add(id);
+    return [...ids];
   }
 }
 

@@ -209,5 +209,7 @@
     const top = d.questions.filter((q) => q.top10).length;
     summary.textContent = `${d.questions.length} preguntas en ${d.blocks.length} bloques · ${top} en el Top 10`;
     render();
-  }).catch((err) => window.TL.showError(view, err.message));
+  }).catch((err) => window.TL.showError(view, err.status === 404
+    ? 'El servidor no tiene la lista de preguntas. Si acabas de actualizar la aplicación, reinicia el servidor.'
+    : err.message));
 })();

@@ -11,15 +11,23 @@ const { createStore } = require('./src/store');
 const { computeRanking } = require('./src/ranking');
 const { joinIdentity } = require('./src/participants');
 const { publicQuestions } = require('./src/questions');
-const data = require('./questions.json');
+const DEFAULT_BANK = require('./questions.json');
+const { toCsv, importCsv } = require('./src/questions-csv');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_KEY = process.env.ADMIN_KEY || '';
 const DEFAULT_TIERS = ['S', 'A', 'B', 'C', 'D'];
 const VISIBILITY = ['public', 'afterSubmit', 'admin'];
 
-const QUESTIONS = data.questions;
-const BY_ID = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
+// Banco de preguntas activo: el importado en la base de datos o, si no hay, questions.json.
+let data = DEFAULT_BANK;
+let BY_ID = {};
+let PUBLIC_QUESTIONS = null;
+function setBank(bank) {
+  data = bank;
+  BY_ID = Object.fromEntries(bank.questions.map((q) => [q.id, q]));
+  PUBLIC_QUESTIONS = publicQuestions(bank);
+}
 
 if (!ADMIN_KEY) {
   console.warn('⚠️  ADMIN_KEY no definida: el panel de administración está desactivado.');
@@ -115,10 +123,12 @@ const DEFAULT_TIER_LABELS = {
 // ---------- app ----------
 async function main() {
   const store = await createStore();
+  setBank((await store.getQuestionBank()) || DEFAULT_BANK);
   const app = express();
   app.set('trust proxy', true);
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '50kb' }));
+  const smallJson = express.json({ limit: '50kb' });
+  app.use((req, res, next) => (req.path === '/api/admin/questions/import' ? next() : smallJson(req, res, next)));
   app.use((req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');
     res.set('Referrer-Policy', 'no-referrer');
@@ -141,8 +151,12 @@ async function main() {
   }));
 
   // ---------- API pública ----------
-  const PUBLIC_QUESTIONS = publicQuestions(data);
   app.get('/api/questions', (req, res) => res.json(PUBLIC_QUESTIONS));
+  app.get('/api/questions.csv', (req, res) => {
+    res.set('Content-Type', 'text/csv; charset=utf-8');
+    res.set('Content-Disposition', 'attachment; filename="preguntas-cafeteria.csv"');
+    res.send(toCsv(data));
+  });
 
   app.get('/api/rounds/:slug', wrap(async (req, res) => {
     const r = await store.getRound(req.params.slug);
@@ -217,6 +231,18 @@ async function main() {
   });
 
   admin.get('/questions', (req, res) => res.json(data));
+
+  // Importa un CSV. Con dryRun solo valida y devuelve el resumen de cambios.
+  admin.post('/questions/import', express.json({ limit: '2mb' }), wrap(async (req, res) => {
+    const body = req.body || {};
+    const result = importCsv(body.csv, data, { mode: body.mode, usedIds: await store.usedQuestionIds() });
+    if (!result.ok) return res.status(400).json({ error: 'El CSV tiene errores', errors: result.errors, warnings: result.warnings });
+    if (!body.dryRun) {
+      await store.saveQuestionBank(result.bank);
+      setBank(result.bank);
+    }
+    res.json({ applied: !body.dryRun, summary: result.summary, warnings: result.warnings });
+  }));
 
   admin.get('/rounds', wrap(async (req, res) => {
     const rounds = await store.listRounds();

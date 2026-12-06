@@ -16,8 +16,11 @@
   };
 
   function header(...right) {
+    return headerWith('Rondas', ...right);
+  }
+  function headerWith(title, ...right) {
     return el('header', { class: 'top' },
-      el('div', {}, el('div', { class: 'brand' }, 'CafeterIA · Administración'), el('h1', {}, 'Rondas')),
+      el('div', {}, el('div', { class: 'brand' }, 'CafeterIA · Administración'), el('h1', {}, title)),
       el('div', { class: 'row' }, ...right,
         el('button', { class: 'btn ghost', onclick: () => { localStorage.removeItem(KEY); route(); } }, 'Salir')));
   }
@@ -42,7 +45,9 @@
   async function renderList() {
     const rounds = await api('/api/admin/rounds');
     window.TL.mount(app, 
-      header(el('a', { class: 'btn primary', href: '#new' }, icon('plus'), 'Nueva ronda')),
+      header(
+        el('a', { class: 'btn', href: '#questions' }, 'Preguntas'),
+        el('a', { class: 'btn primary', href: '#new' }, icon('plus'), 'Nueva ronda')),
       rounds.length
         ? el('div', { class: 'panel' }, el('table', { class: 'grid' },
             el('thead', {}, el('tr', {}, el('th', {}, 'Ronda'), el('th', {}, 'Preguntas'), el('th', {}, 'Enviadas'), el('th', {}, 'Estado'), el('th', {}, 'Creada'))),
@@ -207,12 +212,104 @@
     );
   }
 
+  // ---------- banco de preguntas: exportar e importar CSV ----------
+  async function renderQuestions() {
+    const bank = await api('/api/admin/questions');
+    questionsData = bank;
+    const top = bank.questions.filter((q) => q.top10).length;
+    const relCount = (bank.relations || []).length;
+
+    const file = el('input', { type: 'file', accept: '.csv,text/csv', class: 'file-input' });
+    const modeMerge = el('input', { type: 'radio', name: 'imode', value: 'merge', checked: true });
+    const modeReplace = el('input', { type: 'radio', name: 'imode', value: 'replace' });
+    const result = el('div', { class: 'import-result' });
+    let csvText = '';
+
+    const list = (label, ids) => ids.length
+      ? el('div', { class: 'small' }, el('span', { style: { fontWeight: 500 } }, `${label} (${ids.length}): `), el('span', { class: 'muted' }, ids.join(', ')))
+      : null;
+
+    async function run(dryRun) {
+      if (!csvText) { toast('Elige primero un fichero CSV'); return; }
+      const mode = modeReplace.checked ? 'replace' : 'merge';
+      try {
+        const res = await api('/api/admin/questions/import', { method: 'POST', body: { csv: csvText, mode, dryRun } });
+        if (!dryRun) { toast('Importación aplicada'); questionsData = null; return renderQuestions(); }
+        const s = res.summary;
+        const nothing = !s.added.length && !s.updated.length && !s.removed.length;
+        window.TL.mount(result, el('div', { class: 'preview ok' },
+          el('div', { style: { fontWeight: 500, marginBottom: '8px' } },
+            mode === 'replace' ? 'Vista previa · reemplazar todo el banco' : 'Vista previa · añadir y actualizar'),
+          el('p', { class: 'small', style: { marginBottom: '8px' } },
+            nothing ? 'El CSV no cambia nada del banco actual.'
+              : `Tras importar habrá ${s.total} preguntas en ${s.blocks} bloques, con ${s.relations} relaciones.`),
+          list('Se añaden', s.added), list('Se actualizan', s.updated), list('Se quitan', s.removed),
+          list('Sin cambios', s.unchanged),
+          res.warnings.length ? el('ul', { class: 'small warn-list' }, res.warnings.map((w) => el('li', {}, w))) : null,
+          el('div', { class: 'row', style: { marginTop: '16px' } },
+            el('button', { class: 'btn primary', type: 'button', disabled: nothing, onclick: () => run(false) }, 'Aplicar importación'),
+            el('button', { class: 'btn ghost', type: 'button', onclick: () => result.replaceChildren() }, 'Cancelar'))));
+      } catch (err) {
+        const errs = (err.data && err.data.errors) || [err.message];
+        file.value = '';
+        csvText = '';
+        window.TL.mount(result, el('div', { class: 'preview err' },
+          el('div', { style: { fontWeight: 500, marginBottom: '8px' } }, `No se puede importar: ${errs.length} ${errs.length === 1 ? 'error' : 'errores'}`),
+          el('ul', { class: 'small' }, errs.slice(0, 50).map((e) => el('li', {}, e))),
+          errs.length > 50 ? el('p', { class: 'small muted' }, `…y ${errs.length - 50} más.`) : null,
+          el('p', { class: 'small muted', style: { margin: '8px 0 0' } }, 'No se ha cambiado nada. Corrige el fichero y vuelve a elegirlo.')));
+      }
+    }
+
+    file.addEventListener('change', async () => {
+      result.replaceChildren();
+      const f = file.files[0];
+      csvText = f ? await f.text() : '';
+      if (csvText) run(true);
+    });
+    for (const r of [modeMerge, modeReplace]) r.addEventListener('change', () => { if (csvText) run(true); });
+
+    window.TL.mount(app,
+      headerWith('Preguntas', el('a', { class: 'btn ghost', href: '#' }, icon('arrowLeft'), 'Rondas')),
+      el('div', { class: 'panel' },
+        el('h2', {}, 'Banco de preguntas'),
+        el('p', { class: 'muted small' }, `${bank.questions.length} preguntas en ${bank.blocks.length} bloques · ${top} en el Top 10 · ${relCount} relaciones`),
+        el('div', { class: 'row' },
+          el('a', { class: 'btn', href: '/api/questions.csv', download: 'preguntas-cafeteria.csv' }, icon('download'), 'Exportar CSV'),
+          el('a', { class: 'btn ghost', href: '/', target: '_blank', rel: 'noopener' }, 'Ver en la página principal', icon('arrowRight')))),
+      el('div', { class: 'panel' },
+        el('h2', {}, 'Importar CSV'),
+        el('p', { class: 'small', style: { color: 'var(--ink-2)' } },
+          'Lo más cómodo es exportar el CSV, editarlo en una hoja de cálculo y volver a importarlo. Antes de aplicar nada verás una vista previa de los cambios.'),
+        el('details', { class: 'csv-help small' },
+          el('summary', {}, 'Formato del fichero'),
+          el('ul', {},
+            el('li', {}, el('code', {}, 'codigo'), ' identifica la pregunta (por ejemplo, EV-3). Obligatorio.'),
+            el('li', {}, el('code', {}, 'bloque_codigo'), ' y ', el('code', {}, 'bloque'), ': código y nombre del bloque. El nombre solo hace falta en bloques nuevos.'),
+            el('li', {}, el('code', {}, 'titulo'), ' y ', el('code', {}, 'pregunta'), ': título corto y texto completo. Obligatorios.'),
+            el('li', {}, el('code', {}, 'top10'), ': "si" o "no".'),
+            el('li', {}, el('code', {}, 'relacionadas'), ': códigos de otras preguntas separados por punto y coma. Las relaciones valen en los dos sentidos.'),
+            el('li', {}, 'Se aceptan comas o puntos y coma como separador de columnas, en UTF-8.'))),
+        el('div', { class: 'field', style: { marginTop: '24px' } },
+          el('span', {}, 'Qué hacer con el banco actual'),
+          el('label', { class: 'choice', style: { margin: '0 0 8px' } }, modeMerge,
+            el('span', {}, el('b', { style: { fontWeight: 500, color: 'var(--ink)' } }, 'Añadir y actualizar. '),
+              'Añade las preguntas nuevas y actualiza las que ya existen con el mismo código. No quita ninguna.')),
+          el('label', { class: 'choice', style: { margin: 0 } }, modeReplace,
+            el('span', {}, el('b', { style: { fontWeight: 500, color: 'var(--ink)' } }, 'Reemplazar todo. '),
+              'El banco pasa a ser exactamente el del CSV y se quitan las que no estén. No deja quitar preguntas que use alguna ronda.'))),
+        el('label', { class: 'field', style: { marginBottom: '16px' } }, el('span', {}, 'Fichero CSV'), file),
+        result)
+    );
+  }
+
   // ---------- router ----------
   async function route() {
     if (!localStorage.getItem(KEY)) return renderLogin();
     const h = location.hash.replace(/^#/, '');
     try {
       if (h === 'new') await renderNew();
+      else if (h === 'questions') await renderQuestions();
       else if (h.startsWith('round/')) await renderRound(decodeURIComponent(h.slice(6)));
       else await renderList();
     } catch (err) {
