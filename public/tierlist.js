@@ -92,6 +92,7 @@
   let bank = null;
   let explorer = null;
   let selectedQ = null;
+  let scoresPromise = null;
 
   function tierBadge(t) {
     if (t === 'tray') return el('span', { class: 'tier-badge empty' }, 'Sin clasificar');
@@ -107,6 +108,7 @@
       questions: bank.questions,
       onlyIds: state.round.questions.map((q) => q.id),
       hideTop10: true,
+      scores: scoresPromise || (scoresPromise = api(`/api/scores?slug=${encodeURIComponent(state.round.slug)}&token=${encodeURIComponent(token)}`).catch(() => null)),
       selected: selectedQ,
       onSelect: (id) => { selectedQ = id; },
       openLabel: readOnly ? 'Ver' : 'Colocar',

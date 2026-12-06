@@ -24,6 +24,11 @@
       questions: bank.questions,
       onlyIds: rows.map((r) => r.id),
       hideTop10: true,
+      hideScoreChip: true,
+      scores: {
+        round: data.round, participants: data.participants,
+        scores: data.interesting.map((r, i) => ({ id: r.id, pos: i + 1, score: r.score, votes: r.votes })),
+      },
       selected: selectedQ,
       onSelect: (id) => { selectedQ = id; },
       annotate: (q) => {

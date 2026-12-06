@@ -199,14 +199,42 @@ async function main() {
     res.json({ ok: true, submittedAt: saved.submittedAt, updatedAt: saved.updatedAt });
   }));
 
+  async function canSeeRanking(r, req) {
+    if (r.rankingVisibility === 'public' || isAdmin(req)) return true;
+    if (r.rankingVisibility === 'afterSubmit' && req.query.token) {
+      const b = await store.getBallot(String(req.query.token));
+      return Boolean(b && b.roundSlug === r.slug && b.submittedAt);
+    }
+    return false;
+  }
+
+  // Puntuación de cada pregunta en el ranking "actual": el de la ronda indicada o,
+  // si no se indica, el de la ronda más reciente que quien pregunta puede ver.
+  app.get('/api/scores', wrap(async (req, res) => {
+    let r = null;
+    if (req.query.slug) {
+      r = await store.getRound(String(req.query.slug));
+      if (!r || !(await canSeeRanking(r, req))) return res.status(404).json({ error: 'Sin ranking disponible' });
+    } else {
+      for (const cand of await store.listRounds()) {
+        if (!(await canSeeRanking(cand, req))) continue;
+        const ballots = await store.listBallots(cand.slug);
+        if (ballots.some((b) => placedCount(b) > 0)) { r = cand; break; }
+      }
+      if (!r) return res.status(404).json({ error: 'Sin ranking disponible' });
+    }
+    const ranking = computeRanking(r, await store.listBallots(r.slug), BY_ID);
+    res.json({
+      round: { slug: r.slug, title: r.title },
+      participants: ranking.participants,
+      scores: ranking.interesting.map((x, i) => ({ id: x.id, pos: i + 1, score: x.score, votes: x.votes })),
+    });
+  }));
+
   app.get('/api/rounds/:slug/ranking', wrap(async (req, res) => {
     const r = await store.getRound(req.params.slug);
     if (!r) return res.status(404).json({ error: 'Ronda no encontrada' });
-    let allowed = r.rankingVisibility === 'public' || isAdmin(req);
-    if (!allowed && r.rankingVisibility === 'afterSubmit' && req.query.token) {
-      const b = await store.getBallot(String(req.query.token));
-      allowed = Boolean(b && b.roundSlug === r.slug && b.submittedAt);
-    }
+    const allowed = await canSeeRanking(r, req);
     if (!allowed) {
       const msg =
         r.rankingVisibility === 'admin'

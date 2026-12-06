@@ -7,6 +7,8 @@
 //
 // annotate(q) puede devolver { badge: Node, detail: Node, prefix: '1', color: '#…', weight: 0..1 }.
 // onOpen(id), si existe, añade una acción por pregunta (por ejemplo, colocarla en la tier list).
+// scores: promesa o valor { round: { title }, participants, scores: [{ id, pos, score, votes }] } con la
+// puntuación del ranking actual; activa en la vista por bloques las opciones de colorear y ordenar.
 window.TL.explorer = (opts) => {
   const { el, icon } = window.TL;
   const NS = 'http://www.w3.org/2000/svg';
@@ -25,6 +27,74 @@ window.TL.explorer = (opts) => {
   const blockName = Object.fromEntries(opts.blocks.map((b) => [b.id, b.name]));
   let selected = opts.selected || null;
   let root = null;
+
+  // ---------- puntuación del ranking actual ----------
+  const PREFS_KEY = 'cafeteria:blocksView';
+  let prefs = { color: false, sort: false };
+  try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch (_) { /* sin preferencias */ }
+  let scoreState = opts.scores ? 'loading' : 'off'; // off | loading | none | ok
+  let scoreData = null;
+  let scoreById = {};
+  let blocksWrap = null;
+  if (opts.scores) {
+    Promise.resolve(opts.scores).then((d) => {
+      const list = (d && d.scores) || [];
+      const voted = list.filter((s) => s.votes > 0);
+      if (!voted.length) { scoreState = 'none'; } else {
+        scoreState = 'ok';
+        scoreData = d;
+        const vals = voted.map((s) => s.score);
+        const min = Math.min(...vals), max = Math.max(...vals);
+        for (const s of list) scoreById[s.id] = { ...s, weight: s.votes ? (max > min ? (s.score - min) / (max - min) : 0.5) : null };
+      }
+    }).catch(() => { scoreState = 'none'; }).then(() => { if (blocksWrap) paintBlocks(); });
+  }
+  const LOW = [0xef, 0xdc, 0xdf], HIGH = [0x7a, 0x23, 0x33];
+  const scoreColor = (w) => `rgb(${LOW.map((l, i) => Math.round(l + (HIGH[i] - l) * w)).join(',')})`;
+
+  function scoreChip(q) {
+    const s = scoreById[q.id];
+    if (!s || opts.hideScoreChip || !(prefs.color || prefs.sort)) return null;
+    if (!s.votes) return el('span', { class: 'score-chip none' }, 'Sin votos');
+    const style = prefs.color ? { background: scoreColor(s.weight), color: s.weight > 0.5 ? '#fff' : 'var(--ink)', borderColor: 'transparent' } : null;
+    return el('span', { class: 'score-chip', style, title: `Posición ${s.pos} en el ranking · ${s.votes} votos` }, `${s.pos}º · ${s.score.toFixed(2)}`);
+  }
+
+  function scoreBar() {
+    if (scoreState === 'off') return null;
+    const usable = scoreState === 'ok';
+    const sw = (key, label) => el('label', { class: 'switch' + (usable ? '' : ' disabled') },
+      el('input', { type: 'checkbox', checked: usable && prefs[key], disabled: !usable, onchange: (e) => {
+        prefs[key] = e.target.checked;
+        try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) { /* privado */ }
+        paintBlocks();
+      } }),
+      el('span', { class: 'track', 'aria-hidden': 'true' }), label);
+    const note = scoreState === 'loading' ? 'Cargando el ranking…'
+      : scoreState === 'none' ? 'Aún no hay ranking con votos para usar aquí.'
+        : `Según el ranking de «${window.TL.cleanTitle(scoreData.round.title)}» · ${scoreData.participants} ${scoreData.participants === 1 ? 'persona' : 'personas'}`;
+    return el('div', { class: 'score-bar' }, sw('color', 'Colorear por puntuación'), sw('sort', 'Ordenar por puntuación'),
+      el('span', { class: 'muted small score-note' }, note),
+      usable && prefs.color ? el('span', { class: 'score-scale small muted', 'aria-hidden': 'true' }, 'menos', el('i'), 'más') : null);
+  }
+
+  function sortedForBlocks(qs) {
+    if (!(scoreState === 'ok' && prefs.sort)) return qs;
+    const key = (q) => (scoreById[q.id] && scoreById[q.id].votes ? scoreById[q.id].pos : Infinity);
+    return [...qs].sort((a, b) => key(a) - key(b));
+  }
+
+  function rowStyle(q) {
+    const s = scoreById[q.id];
+    if (!(scoreState === 'ok' && prefs.color) || !s || !s.votes) return null;
+    return { boxShadow: `inset 3px 0 0 ${scoreColor(s.weight)}` };
+  }
+
+  function paintBlocks() {
+    const y = window.scrollY;
+    blocksWrap.replaceChildren(scoreBar() || '', buildTree());
+    if (blocksWrap.isConnected) window.scrollTo(0, y);
+  }
 
   function svg(tag, attrs, ...children) {
     const n = document.createElementNS(NS, tag);
@@ -46,8 +116,15 @@ window.TL.explorer = (opts) => {
   }
 
   function renderBlocks() {
-    root = el('div', { class: 'qtree' }, blocks.map((b) => {
-      const qs = questions.filter((q) => q.block === b.id);
+    blocksWrap = el('div', { class: 'blocks-view' });
+    paintBlocks();
+    root = blocksWrap;
+    return blocksWrap;
+  }
+
+  function buildTree() {
+    return el('div', { class: 'qtree' }, blocks.map((b) => {
+      const qs = sortedForBlocks(questions.filter((q) => q.block === b.id));
       const top = qs.filter((q) => q.top10).length;
       return el('details', { class: 'qgroup', open: true },
         el('summary', {},
@@ -57,13 +134,14 @@ window.TL.explorer = (opts) => {
             el('span', { class: 'muted small' }, `${qs.length} ${qs.length === 1 ? 'pregunta' : 'preguntas'}${top && !opts.hideTop10 ? ` · ${top} en el Top 10` : ''}`))),
         el('ol', { class: 'qlist' }, qs.map((q) => {
           const a = annotate(q) || {};
-          return el('li', { class: 'qrow', 'data-qrow': q.id, id: opts.idPrefix ? `${opts.idPrefix}${q.id}` : null },
+          return el('li', { class: 'qrow', 'data-qrow': q.id, id: opts.idPrefix ? `${opts.idPrefix}${q.id}` : null, style: rowStyle(q) },
             el('span', { class: 'qid' }, q.id),
             el('div', { class: 'qbody' },
               el('div', { class: 'qhead' },
                 el('span', { class: 'qtitle' }, q.title),
                 q.top10 && !opts.hideTop10 ? el('span', { class: 'tag' }, 'Top 10') : null,
                 a.badge || null,
+                scoreChip(q),
                 opts.onOpen ? el('button', { class: 'btn small ghost qopen', type: 'button', onclick: () => opts.onOpen(q.id) }, openLabel) : null),
               el('p', { class: 'qtext' }, q.text),
               a.detail || null,
@@ -73,7 +151,6 @@ window.TL.explorer = (opts) => {
                   el('i', { style: { background: tone[byId[id].block] } }), byId[id].title))) : null));
         })));
     }));
-    return root;
   }
 
   // ---------- mapa de relaciones ----------

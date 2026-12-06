@@ -17,7 +17,7 @@
   }
 
   api('/api/questions').then((d) => {
-    ex = window.TL.explorer({ blocks: d.blocks, questions: d.questions, idPrefix: 'q-' });
+    ex = window.TL.explorer({ blocks: d.blocks, questions: d.questions, idPrefix: 'q-', scores: api('/api/scores', { admin: true }) });
     const top = d.questions.filter((q) => q.top10).length;
     summary.textContent = `${d.questions.length} preguntas en ${d.blocks.length} bloques · ${top} en el Top 10`;
     render();

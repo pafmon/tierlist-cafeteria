@@ -81,11 +81,13 @@
     let pickView = 'list';
     let pickSelected = null;
     let related = null;
+    let scoresPromise = null;
     const pickArea = el('div', {}, picker);
     const toggle = (id) => { checks[id].checked = !checks[id].checked; updateCount(); };
     function pickExplorer() {
       return window.TL.explorer({
         blocks, questions: related,
+        scores: scoresPromise || (scoresPromise = api('/api/scores', { admin: true }).catch(() => null)),
         selected: pickSelected,
         onSelect: (id) => { pickSelected = id; },
         annotate: (q) => {
