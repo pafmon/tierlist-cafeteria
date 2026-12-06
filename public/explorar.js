@@ -60,15 +60,17 @@
       return el('details', { class: 'qgroup', open: true },
         el('summary', {},
           el('i', { class: 'swatch', style: { background: tone[b.id] } }),
-          el('span', { class: 'qgroup-name' }, b.name),
-          el('span', { class: 'muted small' }, `${qs.length} preguntas${top ? ` · ${top} en el Top 10` : ''}`)),
+          el('span', { class: 'qgroup-label' },
+            el('span', { class: 'qgroup-name' }, b.name),
+            el('span', { class: 'muted small' }, `${qs.length} preguntas${top ? ` · ${top} en el Top 10` : ''}`))),
         el('ol', { class: 'qlist' }, qs.map((q) => el('li', { class: 'qrow', id: `q-${q.id}` },
-          el('div', { class: 'qhead' },
-            el('span', { class: 'qid' }, q.id),
-            el('span', { class: 'qtitle' }, q.title),
-            q.top10 ? el('span', { class: 'tag' }, 'Top 10') : null),
-          el('p', { class: 'qtext' }, q.text),
-          relatedChips(q)))));
+          el('span', { class: 'qid' }, q.id),
+          el('div', { class: 'qbody' },
+            el('div', { class: 'qhead' },
+              el('span', { class: 'qtitle' }, q.title),
+              q.top10 ? el('span', { class: 'tag' }, 'Top 10') : null),
+            el('p', { class: 'qtext' }, q.text),
+            relatedChips(q))))));
     }));
   }
 
