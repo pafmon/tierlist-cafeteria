@@ -24,6 +24,10 @@
       <label class="field"><span>¿Cómo te llamas?</span>
         <input type="text" id="name" maxlength="80" autocomplete="name" required placeholder="Nombre y apellido">
       </label>
+      <label class="choice">
+        <input type="checkbox" id="anon">
+        <span>Prefiero participar de forma anónima. Tu opinión cuenta igual en el ranking, pero no se asocia a tu nombre.</span>
+      </label>
       <button class="btn primary" type="submit">Empezar mi tier list</button>
       <p class="muted small" id="msg"></p>
     </form>
@@ -44,11 +48,17 @@
         if (r.status !== 'open') { $('desc').textContent = 'Esta ronda está cerrada.'; return; }
         if (r.mode !== 'open') { $('desc').textContent = 'Esta ronda funciona con enlaces personales: usa el enlace que te han enviado.'; return; }
         $('form').hidden = false;
+        $('anon').addEventListener('change', () => {
+          const anon = $('anon').checked;
+          $('name').disabled = anon;
+          $('name').required = !anon;
+          if (!anon) $('name').focus();
+        });
         $('form').addEventListener('submit', async (e) => {
           e.preventDefault();
           $('msg').textContent = 'Creando…';
           try {
-            const { token } = await api(`/api/rounds/${encodeURIComponent(slug)}/join`, { method: 'POST', body: { name: $('name').value } });
+            const { token } = await api(`/api/rounds/${encodeURIComponent(slug)}/join`, { method: 'POST', body: $('anon').checked ? { anonymous: true } : { name: $('name').value } });
             localStorage.setItem(key, token);
             location.href = `/t/${encodeURIComponent(token)}`;
           } catch (err) { $('msg').textContent = err.message; }

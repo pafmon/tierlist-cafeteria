@@ -9,6 +9,8 @@ const crypto = require('crypto');
 const express = require('express');
 const { createStore } = require('./src/store');
 const { computeRanking } = require('./src/ranking');
+const { joinIdentity } = require('./src/participants');
+const { publicQuestions } = require('./src/questions');
 const data = require('./questions.json');
 
 const PORT = process.env.PORT || 3000;
@@ -139,6 +141,9 @@ async function main() {
   }));
 
   // ---------- API pública ----------
+  const PUBLIC_QUESTIONS = publicQuestions(data);
+  app.get('/api/questions', (req, res) => res.json(PUBLIC_QUESTIONS));
+
   app.get('/api/rounds/:slug', wrap(async (req, res) => {
     const r = await store.getRound(req.params.slug);
     if (!r) return res.status(404).json({ error: 'Ronda no encontrada' });
@@ -150,9 +155,10 @@ async function main() {
     if (!r) return res.status(404).json({ error: 'Ronda no encontrada' });
     if (r.mode !== 'open') return res.status(403).json({ error: 'Esta ronda solo admite enlaces personales' });
     if (r.status !== 'open') return res.status(423).json({ error: 'La ronda está cerrada' });
-    const name = cleanName(req.body && req.body.name);
-    if (!name) return res.status(400).json({ error: 'Escribe tu nombre' });
-    const b = newBallot(r.slug, name);
+    const who = joinIdentity(req.body);
+    if (who.error) return res.status(400).json({ error: who.error });
+    const b = newBallot(r.slug, who.name);
+    if (who.anonymous) b.anonymous = true;
     await store.insertBallots([b]);
     res.status(201).json({ token: b.token });
   }));
@@ -162,7 +168,7 @@ async function main() {
     if (!b) return res.status(404).json({ error: 'Enlace no válido' });
     const r = await store.getRound(b.roundSlug);
     if (!r) return res.status(404).json({ error: 'La ronda ya no existe' });
-    res.json({ name: b.name, placements: b.placements || {}, submittedAt: b.submittedAt, round: publicRound(r), blocks: data.blocks });
+    res.json({ name: b.name, anonymous: Boolean(b.anonymous), placements: b.placements || {}, submittedAt: b.submittedAt, round: publicRound(r), blocks: data.blocks });
   }));
 
   app.put('/api/ballot/:token', wrap(async (req, res) => {
@@ -227,6 +233,7 @@ async function main() {
       name: b.name,
       token: b.token,
       link: `${baseUrl(req)}/t/${b.token}`,
+      anonymous: Boolean(b.anonymous),
       placed: placedCount(b),
       submittedAt: b.submittedAt,
       updatedAt: b.updatedAt,

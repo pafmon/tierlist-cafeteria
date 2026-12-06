@@ -107,8 +107,8 @@
           el('button', { type: 'button', class: 'btn small', onclick: () => setAll(() => false) }, 'Ninguna')),
         picker),
       el('div', { class: 'field' }, el('span', { style: { fontWeight: 500, display: 'block', marginBottom: '8px' } }, 'Cómo participa la gente'),
-        el('label', { class: 'small', style: { display: 'block', marginBottom: '8px' } }, modeTokens, ' Enlace personal por persona (recomendado: nadie vota dos veces)'),
-        el('label', { class: 'small', style: { display: 'block' } }, modeOpen, ' Enlace abierto: cada persona escribe su nombre')),
+        el('label', { class: 'small', style: { display: 'block', marginBottom: '8px' } }, modeTokens, ' Solo enlaces personales (nadie vota dos veces)'),
+        el('label', { class: 'small', style: { display: 'block' } }, modeOpen, ' Enlaces personales y un enlace general: quien entra escribe su nombre o participa de forma anónima')),
       el('label', { class: 'field' }, el('span', {}, '¿Quién ve el ranking?'), vis),
       el('label', { class: 'field' }, el('span', {}, 'Participantes (puedes añadir más después)'), names),
       el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit' }, 'Crear ronda y generar enlaces'), el('a', { class: 'btn', href: '#' }, 'Cancelar')),
@@ -139,7 +139,7 @@
     const table = el('table', { class: 'grid' },
       el('thead', {}, el('tr', {}, el('th', {}, 'Nombre'), el('th', {}, 'Enlace'), el('th', {}, 'Estado'), el('th', {}, ''))),
       el('tbody', {}, d.participants.map((p) => el('tr', {},
-        el('td', {}, p.name),
+        el('td', {}, p.anonymous ? el('span', { class: 'muted' }, p.name) : p.name),
         el('td', { class: 'link' }, el('a', { href: p.link, target: '_blank', rel: 'noopener' }, p.link)),
         el('td', {}, p.submittedAt
           ? el('span', { class: 'badge ok', title: fmtDate(p.submittedAt) }, 'Enviada')
@@ -175,9 +175,18 @@
             location.hash = '#';
           } }, 'Eliminar ronda')),
         el('div', { class: 'row' }, el('span', { class: 'small' }, '¿Quién ve el ranking?'), vis),
-        d.links.open ? el('div', { class: 'row', style: { marginTop: '16px' } },
-          el('span', { class: 'small' }, 'Enlace abierto:'), el('code', {}, d.links.open),
-          el('button', { class: 'btn small', onclick: () => copy(d.links.open) }, 'Copiar')) : null),
+        el('div', { class: 'general-link' },
+          el('div', {},
+            el('div', { class: 'small', style: { fontWeight: 500 } }, 'Enlace general'),
+            el('div', { class: 'muted small' }, d.links.open
+              ? 'Cualquiera con este enlace puede participar escribiendo su nombre o de forma anónima.'
+              : 'Desactivado: solo se puede participar con enlaces personales.')),
+          d.links.open
+            ? el('div', { class: 'row' },
+                el('code', {}, d.links.open),
+                el('button', { class: 'btn small', onclick: () => copy(d.links.open) }, 'Copiar'),
+                el('button', { class: 'btn small ghost', onclick: () => patch({ mode: 'tokens' }) }, 'Desactivar'))
+            : el('button', { class: 'btn small', onclick: () => patch({ mode: 'open' }) }, icon('plus'), 'Crear enlace general'))),
       el('div', { class: 'panel' },
         el('h2', {}, `Participantes (${d.participants.length})`),
         el('div', { class: 'row', style: { marginBottom: '16px' } },

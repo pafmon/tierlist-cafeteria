@@ -11,15 +11,30 @@
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-  <div class="wrap narrow">
-    <div class="brand">CafeterIA</div>
-    <h1>¿De qué debatimos?</h1>
-    <p class="lead" style="margin-top:16px">Cada persona ordena en una tier list (S, A, B, C, D) las preguntas sobre IA y educación que más le interesa debatir. Después se combinan todas en un ranking común.</p>
-    <div class="panel">
-      <h2>¿Te han invitado?</h2>
-      <p class="muted">Abre el enlace personal que recibiste por correo. Tiene esta forma: <code>/t/…</code></p>
-    </div>
-    <p class="small muted">¿Organizas la sesión? <a href="/admin">Panel de administración</a></p>
+  <div class="wrap">
+    <section class="intro">
+      <div class="brand">CafeterIA</div>
+      <h1>¿De qué debatimos?</h1>
+      <p class="lead" style="margin-top:16px">Cada persona ordena en una tier list (S, A, B, C, D) las preguntas sobre IA y educación que más le interesa debatir. Después se combinan todas en un ranking común.</p>
+      <div class="panel">
+        <h2>¿Te han invitado?</h2>
+        <p class="muted">Abre el enlace que recibiste. Puede ser personal (<code>/t/…</code>) o general para todo el grupo (<code>/o/…</code>).</p>
+      </div>
+      <p class="small muted">¿Organizas la sesión? <a href="/admin">Panel de administración</a></p>
+    </section>
+
+    <section class="explore" id="explore" aria-labelledby="explore-title">
+      <div class="toolbar">
+        <div>
+          <h2 class="section-title" id="explore-title">Las preguntas</h2>
+          <p class="muted small" id="explore-summary" style="margin:0"></p>
+        </div>
+        <div class="tabs" role="tablist" id="explore-tabs"></div>
+      </div>
+      <div id="explore-view"><p class="muted">Cargando preguntas…</p></div>
+    </section>
   </div>
+  <script src="/common.js"></script>
+  <script src="/explorar.js"></script>
 </body>
 </html>

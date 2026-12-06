@@ -171,7 +171,7 @@
       el('header', { class: 'top' },
         el('div', {}, el('div', { class: 'brand' }, 'CafeterIA'), el('h1', {}, cleanTitle(round.title))),
         el('div', { class: 'side' },
-          el('span', { class: 'muted small' }, name),
+          el('span', { class: 'muted small' }, state.anonymous ? 'Participación anónima' : name),
           el('button', {
             class: 'btn ghost small tip',
             type: 'button',
