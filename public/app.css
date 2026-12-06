@@ -442,41 +442,74 @@ body.projector .relmap .node text { font-size: 12px; }
 @media (max-width: 700px) { .score-note { margin-left: 0; width: 100%; } }
 
 /* ---------- landing: el mapa como protagonista ---------- */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1360px; margin: 0 auto; padding: 16px 32px; }
+.admin-link { color: var(--muted); }
+.admin-link:hover { color: var(--ink); }
 .hero { background: var(--surface); border-bottom: 1px solid var(--line); }
-.hero-inner { max-width: 1360px; margin: 0 auto; padding: 24px 32px 40px; }
-.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-.hero-top .brand { margin: 0; }
-.hero-head h1 { font-size: clamp(2.25rem, 4vw, 3.25rem); letter-spacing: -0.02em; line-height: 1.1; }
-.hero-head .lead { margin: 16px 0 0; }
+.hero-inner { max-width: 1360px; margin: 0 auto; padding: 0 32px 16px; }
+.hero { border-bottom: 1px solid var(--line); }
+.hero-head h1 { font-size: 2rem; letter-spacing: -0.02em; line-height: 1.15; }
+.hero-head .eyebrow { margin-bottom: 8px; }
+.hero-head .lead { margin: 8px 0 0; font-size: var(--fs-sm); }
 .explorer-map.is-hero {
-  display: grid; grid-template-columns: 340px minmax(0, 1fr); column-gap: 48px; row-gap: 24px;
-  grid-template-areas: "head chart" "legend chart" "detail chart" "hint chart";
-  grid-template-rows: auto auto 1fr auto; align-items: start;
+  display: grid; grid-template-columns: 340px minmax(0, 1fr); column-gap: 48px; row-gap: 16px;
+  grid-template-areas: "head chart" "legend chart" "detail chart" "detail cta" ". hint";
+  grid-template-rows: auto auto auto 1fr auto; align-items: start;
 }
 .is-hero .relwrap { display: contents; }
-.is-hero .hero-head { grid-area: head; padding-top: 24px; }
-.is-hero .map-legend { grid-area: legend; flex-direction: column; gap: 6px; margin: 0; }
-.is-hero .reldetail { grid-area: detail; position: static; background: var(--bg); }
+.is-hero .hero-head { grid-area: head; padding-top: 8px; }
+.is-hero .map-legend { grid-area: legend; gap: 2px 12px; margin: 0; font-size: 0.75rem; }
+.is-hero .reldetail { grid-area: detail; position: static; background: var(--bg); padding: 16px 20px; }
+.is-hero .reldetail h3 { font-size: 1.125rem; }
+.is-hero .reldetail .rellist button { padding: 2px 8px; }
 .is-hero .relchart { grid-area: chart; border: none; background: transparent; padding: 0; }
-.is-hero .relmap { height: min(calc(100vh - 96px), 880px); min-height: 560px; width: 100%; }
+.is-hero .relmap { height: max(420px, calc(100vh - 230px)); max-height: 820px; width: 100%; }
 .is-hero .relmap .node text { font-size: 12px; }
+.hero-cta { grid-area: cta; display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; }
+.cta-btn { font-size: var(--fs-md); padding: 12px 24px; box-shadow: 0 6px 20px rgba(122, 35, 51, 0.25); }
+.cta-btn:hover { box-shadow: 0 8px 24px rgba(122, 35, 51, 0.32); }
 .hero-scroll-hint { grid-area: hint; display: none; margin: 0; }
-body.landing .wrap { padding-top: 64px; }
-body.landing .explore { margin-top: 64px; }
+body.landing .wrap { padding-top: 56px; background: var(--bg); max-width: none; min-height: 50vh; }
+body.landing .wrap > .explore { max-width: 912px; margin: 0 auto; border-top: none; padding-top: 0; }
+body.landing { background: var(--surface); }
 
 @media (max-width: 960px) {
-  .explorer-map.is-hero { grid-template-columns: 1fr; grid-template-areas: "head" "legend" "chart" "hint" "detail"; grid-template-rows: none; }
-  .is-hero .map-legend { flex-direction: row; gap: 8px 16px; }
-  .is-hero .hero-head { padding-top: 8px; }
+  .explorer-map.is-hero { grid-template-columns: 1fr; grid-template-areas: "head" "legend" "chart" "cta" "hint" "detail"; grid-template-rows: none; }
   .is-hero .relchart { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-  .is-hero .relmap { min-width: 640px; height: auto; min-height: 0; }
+  .is-hero .relmap { min-width: 640px; height: auto; max-height: none; }
   .hero-scroll-hint { display: block; }
 }
 @media (max-width: 700px) {
-  .hero-inner { padding: 16px 16px 32px; }
-  .hero-top nav .btn { padding: 4px 8px; }
+  .topbar { padding: 12px 16px; }
+  .hero-inner { padding: 0 16px 24px; }
+  .hero-cta { flex-direction: column; align-items: stretch; text-align: center; }
 }
+
 .qcard { position: relative; }
 .qcard .qscore { position: absolute; top: 4px; right: 6px; font-size: 0.6875rem; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1; }
 .qcard:has(.qscore) .t { padding-right: 16px; }
 .board-score { margin-bottom: 16px; }
+
+/* ---------- marca y ayudas ---------- */
+.brand-link { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; font-weight: 600; }
+.brand-link:hover { color: var(--ink); text-decoration: none; }
+.brand-link .logo-mark { flex: none; border-radius: 8px; }
+.brand-section { color: var(--muted); font-weight: 500; }
+.brand-section::before { content: "·"; margin-right: 8px; color: var(--line-strong); }
+header.top .brand-link { margin-bottom: 12px; }
+.with-help { display: inline-flex; align-items: center; gap: 2px; }
+.help {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: none; background: transparent;
+  color: var(--muted); cursor: help; border-radius: 50%; opacity: 0.7; transition: opacity var(--t), color var(--t), background-color var(--t);
+}
+.help:hover, .help:focus-visible { opacity: 1; color: var(--accent); background: var(--accent-soft); }
+.help.tip::after { left: 50%; right: auto; transform: translate(-50%, -4px); width: 260px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.help.tip:hover::after, .help.tip:focus-visible::after, .help.tip:focus::after { transform: translate(-50%, 0); }
+th .with-help .help.tip::after { left: auto; right: 0; transform: translateY(-4px); }
+.settings-grid > :nth-child(odd) .help.tip::after { left: -8px; transform: translateY(-4px); }
+.settings-grid > :nth-child(odd) .help.tip:hover::after, .settings-grid > :nth-child(odd) .help.tip:focus::after, .settings-grid > :nth-child(odd) .help.tip:focus-visible::after { transform: none; }
+.checks .choice { margin: 0 0 8px; }
+.choice.nested { margin-left: 24px; }
+.settings-grid { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px 24px; align-items: center; padding-top: 24px; border-top: 1px solid var(--line); }
+.settings-grid select { justify-self: start; }
+@media (max-width: 700px) { .settings-grid { grid-template-columns: 1fr; gap: 8px; } }

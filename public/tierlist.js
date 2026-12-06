@@ -72,7 +72,7 @@
 
   function afterSubmit() {
     submitBtn.replaceChildren(icon('check'), 'Enviada');
-    submitBtn.title = 'Puedes seguir cambiándola mientras la ronda esté abierta';
+    submitBtn.title = 'Puedes seguir cambiándola mientras el ranking esté abierto';
     const vis = state.round.rankingVisibility;
     if (vis === 'public' || vis === 'afterSubmit') {
       rankingLink.href = `/r/${encodeURIComponent(state.round.slug)}?token=${encodeURIComponent(token)}`;
@@ -125,7 +125,7 @@
       } });
       const note = boardScores === null ? 'Cargando el ranking…'
         : boardScores === false ? 'Aún no hay ranking con votos que puedas ver.'
-          : `Según el ranking de la ronda · ${boardScoreData.participants} ${boardScoreData.participants === 1 ? 'persona' : 'personas'}`;
+          : `Según el ranking actual · ${boardScoreData.participants} ${boardScoreData.participants === 1 ? 'persona' : 'personas'}`;
       bar.replaceChildren(
         el('label', { class: 'switch' + (usable ? '' : ' disabled') }, input, el('span', { class: 'track', 'aria-hidden': 'true' }), 'Colorear por puntuación'),
         el('span', { class: 'muted small score-note' }, note),
@@ -249,7 +249,7 @@
   function applyReadOnly() {
     document.body.classList.add('readonly');
     submitBtn.classList.add('hidden');
-    setStatus('Ronda cerrada: solo lectura');
+    setStatus('Ranking cerrado: solo lectura');
     for (const s of window.__sortables || []) s.option('disabled', true);
   }
 
@@ -278,7 +278,7 @@
 
     window.TL.mount(app, 
       el('header', { class: 'top' },
-        el('div', {}, el('div', { class: 'brand' }, 'CafeterIA'), el('h1', {}, cleanTitle(round.title))),
+        el('div', {}, window.TL.brandLink(), el('h1', {}, cleanTitle(round.title))),
         el('div', { class: 'side' },
           el('span', { class: 'muted small' }, state.anonymous ? 'Participación anónima' : name),
           el('button', {
@@ -342,5 +342,5 @@
       // Las vistas alternativas necesitan las relaciones entre preguntas; si fallan, queda el tablero.
       api('/api/questions').then((b) => { bank = b; document.getElementById('viewTabs').hidden = false; }).catch(() => {});
     })
-    .catch((err) => window.TL.showError(app, err.status === 404 ? 'Este enlace no es válido o la ronda se ha eliminado.' : err.message));
+    .catch((err) => window.TL.showError(app, err.status === 404 ? 'Este enlace no es válido o el ranking se ha eliminado.' : err.message));
 })();

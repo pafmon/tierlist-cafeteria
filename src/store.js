@@ -77,6 +77,13 @@ class Store {
       { upsert: true }
     );
   }
+  async getSetting(key) {
+    const doc = await this.settings.findOne({ key });
+    return doc ? doc.value : null;
+  }
+  async setSetting(key, value) {
+    await this.settings.updateOne({ key }, { $set: { key, value } }, { upsert: true });
+  }
   async usedQuestionIds() {
     const ids = new Set();
     for (const r of await this.rounds.find({}).toArray()) for (const id of r.questionIds || []) ids.add(id);

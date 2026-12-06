@@ -206,7 +206,7 @@ function importCsv(text, current, { mode = 'merge', usedIds = [] } = {}) {
   const removed = current.questions.filter((q) => !finalIds.has(q.id)).map((q) => q.id);
   const blocked = removed.filter((id) => usedSet.has(id));
   if (blocked.length) {
-    errors.push(`No se pueden quitar preguntas que usan rondas existentes: ${blocked.join(', ')}. Inclúyelas en el CSV o usa "Añadir y actualizar".`);
+    errors.push(`No se pueden quitar preguntas que usan rankings existentes: ${blocked.join(', ')}. Inclúyelas en el CSV o usa "Añadir y actualizar".`);
     return fail();
   }
 

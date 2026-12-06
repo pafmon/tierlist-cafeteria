@@ -17,6 +17,7 @@ window.TL = (() => {
     lock: ['M7 11V7a5 5 0 0 1 10 0v4', 'rect:3,11,18,11,2'],
     unlock: ['M7 11V7a5 5 0 0 1 9.9-1', 'rect:3,11,18,11,2'],
     chart: ['M3 3v16a2 2 0 0 0 2 2h16', 'M18 17V9', 'M13 17V5', 'M8 17v-3'],
+    help: ['circle:12,12,10', 'M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3', 'M12 17h.01'],
     trash: ['M3 6h18', 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6', 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'],
   };
   function icon(name, size = 16) {
@@ -38,6 +39,23 @@ window.TL = (() => {
       svg.append(node);
     }
     return svg;
+  }
+
+  // Logotipo de CafeterIA con enlace a la página principal (en todas las páginas).
+  function logoMark(size = 24) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    for (const [k, v] of Object.entries({ width: size, height: size, viewBox: '0 0 32 32', 'aria-hidden': 'true', class: 'logo-mark' })) svg.setAttribute(k, v);
+    svg.innerHTML = '<rect width="32" height="32" rx="8" fill="#7a2333"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="40 14" stroke-dashoffset="-7" stroke-linecap="round"/><circle cx="16" cy="16" r="2.4" fill="#fff"/>';
+    return svg;
+  }
+  function brandLink(section) {
+    return el('a', { class: 'brand brand-link', href: '/', title: 'Ir a la página principal' },
+      logoMark(), el('span', {}, 'CafeterIA'), section ? el('span', { class: 'brand-section' }, section) : null);
+  }
+  // Icono de ayuda discreto que muestra una explicación al pasar el ratón o al enfocarlo.
+  function help(text) {
+    return el('button', { type: 'button', class: 'help tip', 'data-tip': text, 'aria-label': `Ayuda: ${text}`, onclick: (e) => e.preventDefault() }, icon('help', 14));
   }
 
   // Quita el prefijo de marca de un título ("CafeterIA · …") para no repetirlo junto a la marca.
@@ -135,5 +153,5 @@ window.TL = (() => {
     container.replaceChildren(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
   }
 
-  return { api, el, toast, copy, scoreIndex, scoreColor, viewPrefs, saveViewPrefs, tierColor, tierInk, icon, cleanTitle, fmtDate, showError, mount };
+  return { logoMark, brandLink, help, api, el, toast, copy, scoreIndex, scoreColor, viewPrefs, saveViewPrefs, tierColor, tierInk, icon, cleanTitle, fmtDate, showError, mount };
 })();

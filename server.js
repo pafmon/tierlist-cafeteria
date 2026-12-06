@@ -49,7 +49,7 @@ function slugify(s) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
-      .slice(0, 40) || 'ronda'
+      .slice(0, 40) || 'ranking'
   );
 }
 function cleanName(s) {
@@ -76,6 +76,10 @@ function newBallot(roundSlug, name) {
   const t = now();
   return { roundSlug, token: randomId(12), name, placements: {}, submittedAt: null, createdAt: t, updatedAt: t };
 }
+// Los rankings creados antes de existir la opción permitían participar de forma anónima.
+function allowsAnonymous(r) {
+  return r.allowAnonymous !== false;
+}
 function publicRound(r) {
   return {
     slug: r.slug,
@@ -85,6 +89,7 @@ function publicRound(r) {
     tierLabels: r.tierLabels,
     status: r.status,
     mode: r.mode,
+    allowAnonymous: allowsAnonymous(r),
     rankingVisibility: r.rankingVisibility,
     questions: r.questionIds.filter((id) => BY_ID[id]).map((id) => BY_ID[id]),
   };
@@ -160,17 +165,18 @@ async function main() {
 
   app.get('/api/rounds/:slug', wrap(async (req, res) => {
     const r = await store.getRound(req.params.slug);
-    if (!r) return res.status(404).json({ error: 'Ronda no encontrada' });
-    res.json({ slug: r.slug, title: r.title, description: r.description || '', status: r.status, mode: r.mode });
+    if (!r) return res.status(404).json({ error: 'Ranking no encontrado' });
+    res.json({ slug: r.slug, title: r.title, description: r.description || '', status: r.status, mode: r.mode, allowAnonymous: allowsAnonymous(r) });
   }));
 
   app.post('/api/rounds/:slug/join', wrap(async (req, res) => {
     const r = await store.getRound(req.params.slug);
-    if (!r) return res.status(404).json({ error: 'Ronda no encontrada' });
-    if (r.mode !== 'open') return res.status(403).json({ error: 'Esta ronda solo admite enlaces personales' });
-    if (r.status !== 'open') return res.status(423).json({ error: 'La ronda está cerrada' });
+    if (!r) return res.status(404).json({ error: 'Ranking no encontrado' });
+    if (r.mode !== 'open') return res.status(403).json({ error: 'Este ranking solo admite enlaces personales' });
+    if (r.status !== 'open') return res.status(423).json({ error: 'El ranking está cerrado' });
     const who = joinIdentity(req.body);
     if (who.error) return res.status(400).json({ error: who.error });
+    if (who.anonymous && !allowsAnonymous(r)) return res.status(403).json({ error: 'Este ranking no admite participación anónima: escribe tu nombre' });
     const b = newBallot(r.slug, who.name);
     if (who.anonymous) b.anonymous = true;
     await store.insertBallots([b]);
@@ -181,7 +187,7 @@ async function main() {
     const b = await store.getBallot(req.params.token);
     if (!b) return res.status(404).json({ error: 'Enlace no válido' });
     const r = await store.getRound(b.roundSlug);
-    if (!r) return res.status(404).json({ error: 'La ronda ya no existe' });
+    if (!r) return res.status(404).json({ error: 'El ranking ya no existe' });
     res.json({ name: b.name, anonymous: Boolean(b.anonymous), placements: b.placements || {}, submittedAt: b.submittedAt, round: publicRound(r), blocks: data.blocks });
   }));
 
@@ -189,8 +195,8 @@ async function main() {
     const b = await store.getBallot(req.params.token);
     if (!b) return res.status(404).json({ error: 'Enlace no válido' });
     const r = await store.getRound(b.roundSlug);
-    if (!r) return res.status(404).json({ error: 'La ronda ya no existe' });
-    if (r.status !== 'open') return res.status(423).json({ error: 'La ronda está cerrada; ya no se pueden hacer cambios' });
+    if (!r) return res.status(404).json({ error: 'El ranking ya no existe' });
+    if (r.status !== 'open') return res.status(423).json({ error: 'El ranking está cerrado; ya no se pueden hacer cambios' });
     const placements = validatePlacements(r, req.body && req.body.placements);
     if (!placements) return res.status(400).json({ error: 'Datos de la tier list no válidos' });
     const patch = { placements, updatedAt: now() };
@@ -231,14 +237,51 @@ async function main() {
     });
   }));
 
+  // Ranking por defecto (el que muestra la página principal): el elegido en Administración
+  // o, si no hay ninguno o se ha borrado, el más reciente.
+  async function defaultRound() {
+    const slug = await store.getSetting('defaultRound');
+    const chosen = slug && (await store.getRound(slug));
+    if (chosen) return chosen;
+    const all = await store.listRounds();
+    return all[0] || null;
+  }
+
+  app.get('/api/landing', wrap(async (req, res) => {
+    const r = await defaultRound();
+    if (!r) return res.json({ round: null, scores: null });
+    let scores = null;
+    if (await canSeeRanking(r, req)) {
+      const ranking = computeRanking(r, await store.listBallots(r.slug), BY_ID);
+      if (ranking.participants) {
+        scores = {
+          round: { slug: r.slug, title: r.title },
+          participants: ranking.participants,
+          scores: ranking.interesting.map((x, i) => ({ id: x.id, pos: i + 1, score: x.score, votes: x.votes })),
+        };
+      }
+    }
+    const open = r.mode === 'open' && r.status === 'open';
+    res.json({
+      round: {
+        slug: r.slug, title: r.title, status: r.status,
+        questionIds: r.questionIds.filter((id) => BY_ID[id]),
+        joinUrl: open ? `/o/${r.slug}` : null,
+        allowAnonymous: allowsAnonymous(r),
+        rankingUrl: r.rankingVisibility === 'public' ? `/r/${r.slug}` : null,
+      },
+      scores,
+    });
+  }));
+
   app.get('/api/rounds/:slug/ranking', wrap(async (req, res) => {
     const r = await store.getRound(req.params.slug);
-    if (!r) return res.status(404).json({ error: 'Ronda no encontrada' });
+    if (!r) return res.status(404).json({ error: 'Ranking no encontrado' });
     const allowed = await canSeeRanking(r, req);
     if (!allowed) {
       const msg =
         r.rankingVisibility === 'admin'
-          ? 'El ranking de esta ronda solo lo ve la organización'
+          ? 'Este ranking solo lo ve la organización'
           : 'Envía tu tier list para ver el ranking';
       return res.status(403).json({ error: msg, visibility: r.rankingVisibility });
     }
@@ -274,10 +317,11 @@ async function main() {
 
   admin.get('/rounds', wrap(async (req, res) => {
     const rounds = await store.listRounds();
+    const def = await defaultRound();
     const out = [];
     for (const r of rounds) {
       const ballots = await store.listBallots(r.slug);
-      out.push({ ...r, invited: ballots.length, submitted: ballots.filter((b) => b.submittedAt).length });
+      out.push({ ...r, isDefault: Boolean(def && def.slug === r.slug), invited: ballots.length, submitted: ballots.filter((b) => b.submittedAt).length });
     }
     res.json(out);
   }));
@@ -300,11 +344,12 @@ async function main() {
 
   admin.post('/rounds', wrap(async (req, res) => {
     const body = req.body || {};
-    const title = cleanName(body.title) || 'Ronda sin título';
+    const title = cleanName(body.title) || 'Ranking sin título';
     const questionIds = (Array.isArray(body.questionIds) ? body.questionIds : []).filter((id) => BY_ID[id]);
     const unique = [...new Set(questionIds)];
     if (unique.length < 2) return res.status(400).json({ error: 'Elige al menos 2 preguntas' });
     const mode = body.mode === 'open' ? 'open' : 'tokens';
+    const allowAnonymous = body.allowAnonymous !== false;
     const rankingVisibility = VISIBILITY.includes(body.rankingVisibility) ? body.rankingVisibility : 'afterSubmit';
     const round = {
       slug: `${slugify(title)}-${randomId(4).toLowerCase()}`,
@@ -314,11 +359,13 @@ async function main() {
       tiers: DEFAULT_TIERS,
       tierLabels: DEFAULT_TIER_LABELS,
       mode,
+      allowAnonymous,
       status: 'open',
       rankingVisibility,
       createdAt: now(),
     };
     await store.insertRound(round);
+    if (body.isDefault === true) await store.setSetting('defaultRound', round.slug);
     const ballots = namesFrom(body).map((n) => newBallot(round.slug, n));
     await store.insertBallots(ballots);
     res.status(201).json({ round, participants: ballots.map((b) => participantView(req, b)) });
@@ -326,10 +373,12 @@ async function main() {
 
   admin.get('/rounds/:slug', wrap(async (req, res) => {
     const r = await store.getRound(req.params.slug);
-    if (!r) return res.status(404).json({ error: 'Ronda no encontrada' });
+    if (!r) return res.status(404).json({ error: 'Ranking no encontrado' });
     const ballots = await store.listBallots(r.slug);
+    const def = await defaultRound();
     res.json({
-      round: r,
+      round: { ...r, allowAnonymous: allowsAnonymous(r) },
+      isDefault: Boolean(def && def.slug === r.slug),
       links: {
         ranking: `${baseUrl(req)}/r/${r.slug}`,
         open: r.mode === 'open' ? `${baseUrl(req)}/o/${r.slug}` : null,
@@ -340,7 +389,7 @@ async function main() {
 
   admin.patch('/rounds/:slug', wrap(async (req, res) => {
     const r = await store.getRound(req.params.slug);
-    if (!r) return res.status(404).json({ error: 'Ronda no encontrada' });
+    if (!r) return res.status(404).json({ error: 'Ranking no encontrado' });
     const body = req.body || {};
     const patch = {};
     if (body.status === 'open' || body.status === 'closed') patch.status = body.status;
@@ -348,7 +397,14 @@ async function main() {
     if (body.mode === 'open' || body.mode === 'tokens') patch.mode = body.mode;
     if (typeof body.title === 'string' && cleanName(body.title)) patch.title = cleanName(body.title);
     if (typeof body.description === 'string') patch.description = body.description.slice(0, 500);
-    res.json(await store.updateRound(r.slug, patch));
+    if (typeof body.allowAnonymous === 'boolean') patch.allowAnonymous = body.allowAnonymous;
+    if (Array.isArray(body.questionIds)) {
+      const ids = [...new Set(body.questionIds.filter((id) => BY_ID[id]))];
+      if (ids.length < 2) return res.status(400).json({ error: 'Elige al menos 2 preguntas' });
+      patch.questionIds = ids;
+    }
+    if (body.isDefault === true) await store.setSetting('defaultRound', r.slug);
+    res.json(Object.keys(patch).length ? await store.updateRound(r.slug, patch) : r);
   }));
 
   admin.delete('/rounds/:slug', wrap(async (req, res) => {
@@ -358,7 +414,7 @@ async function main() {
 
   admin.post('/rounds/:slug/participants', wrap(async (req, res) => {
     const r = await store.getRound(req.params.slug);
-    if (!r) return res.status(404).json({ error: 'Ronda no encontrada' });
+    if (!r) return res.status(404).json({ error: 'Ranking no encontrado' });
     const ballots = namesFrom(req.body || {}).map((n) => newBallot(r.slug, n));
     if (!ballots.length) return res.status(400).json({ error: 'Añade al menos un nombre' });
     await store.insertBallots(ballots);
@@ -372,7 +428,7 @@ async function main() {
 
   admin.get('/rounds/:slug/links.csv', wrap(async (req, res) => {
     const r = await store.getRound(req.params.slug);
-    if (!r) return res.status(404).json({ error: 'Ronda no encontrada' });
+    if (!r) return res.status(404).json({ error: 'Ranking no encontrado' });
     const ballots = await store.listBallots(r.slug);
     const esc = (s) => `"${String(s).replace(/"/g, '""')}"`;
     const lines = ['nombre,enlace,estado'];
@@ -387,9 +443,9 @@ async function main() {
 
   admin.get('/rounds/:slug/export.json', wrap(async (req, res) => {
     const r = await store.getRound(req.params.slug);
-    if (!r) return res.status(404).json({ error: 'Ronda no encontrada' });
+    if (!r) return res.status(404).json({ error: 'Ranking no encontrado' });
     const ballots = await store.listBallots(r.slug);
-    res.set('Content-Disposition', `attachment; filename="ronda-${r.slug}.json"`);
+    res.set('Content-Disposition', `attachment; filename="ranking-${r.slug}.json"`);
     res.json({ round: r, ballots, ranking: computeRanking(r, ballots, BY_ID) });
   }));
 
