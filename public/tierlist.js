@@ -84,7 +84,66 @@
   function moveTo(id, tier) {
     const c = document.querySelector(`.qcard[data-id="${CSS.escape(id)}"]`);
     const target = tier === 'tray' ? document.getElementById('tray') : document.querySelector(`.tier-drop[data-tier="${tier}"]`);
-    if (c && target) { target.append(c); scheduleSave(); }
+    if (c && target) { target.append(c); scheduleSave(); refreshExplorer(); }
+  }
+
+  // ---------- vistas alternativas: por bloques y mapa ----------
+  let view = 'board';
+  let bank = null;
+  let explorer = null;
+  let selectedQ = null;
+
+  function tierBadge(t) {
+    if (t === 'tray') return el('span', { class: 'tier-badge empty' }, 'Sin clasificar');
+    return el('span', { class: 'tier-badge' },
+      el('b', { style: { background: tierColor(t), color: tierInk(t) } }, t),
+      state.round.tierLabels[t] || '');
+  }
+
+  function buildExplorer() {
+    if (!bank) return null;
+    return window.TL.explorer({
+      blocks: bank.blocks,
+      questions: bank.questions,
+      onlyIds: state.round.questions.map((q) => q.id),
+      hideTop10: true,
+      selected: selectedQ,
+      onSelect: (id) => { selectedQ = id; },
+      openLabel: readOnly ? 'Ver' : 'Colocar',
+      onOpen: (id) => openSheet(id),
+      annotate: (q) => {
+        const t = tierOf(q.id);
+        return { badge: tierBadge(t), color: t === 'tray' ? null : tierColor(t), prefix: t === 'tray' ? null : t };
+      },
+      mapLegend: [
+        ...state.round.tiers.map((t) => el('span', {}, el('i', { class: 'dot-solid', style: { background: tierColor(t), border: '1px solid var(--ink-2)' } }), t)),
+        el('span', {}, el('i', { class: 'dot-hollow' }), 'Sin clasificar')],
+      mapHint: 'Cada punto es una de las preguntas de esta tier list, agrupada por bloque y coloreada según el nivel en que la has puesto. Las líneas unen preguntas relacionadas.',
+    });
+  }
+
+  function refreshExplorer() {
+    if (view === 'board' || !bank) return;
+    const box = document.getElementById('explorerView');
+    const scroll = window.scrollY;
+    explorer = buildExplorer();
+    box.replaceChildren(view === 'blocks' ? explorer.blocks() : explorer.map());
+    window.scrollTo(0, scroll);
+  }
+
+  function setView(v) {
+    view = v;
+    document.getElementById('boardView').hidden = v !== 'board';
+    document.getElementById('explorerView').hidden = v === 'board';
+    for (const b of document.querySelectorAll('#viewTabs .btn')) b.classList.toggle('active', b.dataset.view === v);
+    if (v !== 'board') refreshExplorer();
+  }
+
+  function viewTabs() {
+    const btn = (id, label) => el('button', { class: 'btn' + (view === id ? ' active' : ''), type: 'button', role: 'tab', dataset: { view: id }, onclick: () => setView(id) }, label);
+    return el('div', { class: 'view-switch' },
+      el('div', { class: 'tabs', role: 'tablist', id: 'viewTabs', hidden: !bank },
+        btn('board', 'Tablero'), btn('blocks', 'Por bloques'), btn('map', 'Mapa de relaciones')));
   }
 
   function tierOf(id) {
@@ -178,8 +237,11 @@
             'data-tip': 'Arrastra cada pregunta a la fila que mejor refleje cuánto te interesa debatirla, o tócala para leerla completa y colocarla con un botón. Los cambios se guardan solos.',
           }, icon('info'), 'Cómo funciona'))),
       round.description ? el('p', { class: 'lead' }, round.description) : null,
-      el('div', { class: 'tiers' }, rows),
-      el('div', { class: 'tray-wrap' }, el('h2', {}, 'Sin clasificar'), tray)
+      viewTabs(),
+      el('div', { id: 'boardView' },
+        el('div', { class: 'tiers' }, rows),
+        el('div', { class: 'tray-wrap' }, el('h2', {}, 'Sin clasificar'), tray)),
+      el('div', { id: 'explorerView', hidden: true })
     );
 
     const opts = {
@@ -223,6 +285,11 @@
   });
 
   api(`/api/ballot/${encodeURIComponent(token)}`)
-    .then((data) => { state = data; render(); })
+    .then((data) => {
+      state = data;
+      render();
+      // Las vistas alternativas necesitan las relaciones entre preguntas; si fallan, queda el tablero.
+      api('/api/questions').then((b) => { bank = b; document.getElementById('viewTabs').hidden = false; }).catch(() => {});
+    })
     .catch((err) => window.TL.showError(app, err.status === 404 ? 'Este enlace no es válido o la ronda se ha eliminado.' : err.message));
 })();

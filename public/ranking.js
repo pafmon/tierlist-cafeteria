@@ -9,6 +9,46 @@
   let tab = 'interesting';
   let block = 'all';
   let refreshTimer = null;
+  let view = 'list';
+  let bank = null;
+  let selectedQ = null;
+
+  function explorerFor(rows) {
+    const scoreOf = (r) => (tab === 'interesting' ? r.score : r.polarization);
+    const vals = rows.map(scoreOf);
+    const min = Math.min(...vals), max = Math.max(...vals);
+    const byId = Object.fromEntries(rows.map((r, i) => [r.id, { r, pos: i + 1 }]));
+    const unit = tab === 'interesting' ? 'puntos' : 'desviación';
+    return window.TL.explorer({
+      blocks: bank.blocks,
+      questions: bank.questions,
+      onlyIds: rows.map((r) => r.id),
+      hideTop10: true,
+      selected: selectedQ,
+      onSelect: (id) => { selectedQ = id; },
+      annotate: (q) => {
+        const x = byId[q.id];
+        if (!x) return {};
+        return {
+          prefix: String(x.pos),
+          weight: max > min ? (scoreOf(x.r) - min) / (max - min) : 0.5,
+          color: 'var(--accent)',
+          badge: el('span', { class: 'rank-badge' }, el('b', {}, `${x.pos}º`), ` · ${scoreOf(x.r).toFixed(2)} ${unit}`),
+          detail: el('div', { class: 'rank-detail' }, distBar(x.r),
+            el('div', { class: 'muted small' }, `${x.r.votes} ${x.r.votes === 1 ? 'voto' : 'votos'} · ${x.r.pctTop}% en ${data.tiers.slice(0, 2).join('/')}`)),
+        };
+      },
+      mapLegend: [el('span', {}, el('i', { class: 'dot-solid', style: { background: 'var(--accent)' } }), tab === 'interesting' ? 'Tamaño según la puntuación' : 'Tamaño según la polarización')],
+      mapHint: `Cada punto es una pregunta del ranking, agrupada por bloque. Cuanto más grande, más ${tab === 'interesting' ? 'interesa' : 'divide'}. El número es su posición y las líneas unen preguntas relacionadas.`,
+    });
+  }
+
+  function viewSwitch() {
+    if (!bank) return null;
+    const btn = (id, label) => el('button', { class: 'btn' + (view === id ? ' active' : ''), role: 'tab', onclick: () => { view = id; render(); } }, label);
+    return el('div', { class: 'view-switch' },
+      el('div', { class: 'tabs', role: 'tablist' }, btn('list', 'Lista'), btn('blocks', 'Por bloques'), btn('map', 'Mapa de relaciones')));
+  }
 
   async function load() {
     const q = token ? `?token=${encodeURIComponent(token)}` : '';
@@ -70,13 +110,13 @@
         data.invited ? el('div', { class: 'stat' }, el('b', {}, `${data.submitted}/${data.invited}`), el('span', { class: 'muted small' }, 'listas enviadas')) : null,
         el('div', { class: 'stat' }, el('b', {}, data.round.status === 'open' ? 'Abierta' : 'Cerrada'), el('span', { class: 'muted small' }, 'estado de la ronda'))),
       isProjector && tab === 'interesting' && block === 'all' ? podium(rows) : null,
+      viewSwitch(),
       el('div', { class: 'toolbar' },
         el('div', { class: 'tabs', role: 'tablist' }, tabBtn('interesting', 'Más interesantes'), tabBtn('polarizing', 'Más polarizadoras')),
         el('div', { class: 'row' },
           el('div', { class: 'legend', style: { margin: 0 } }, data.tiers.map((t) => el('span', {}, el('i', { style: { background: tierColor(t) } }), t))),
           blockSel)),
-      list,
-      empty,
+      view === 'list' || !bank || !rows.length ? [list, empty] : (view === 'blocks' ? explorerFor(rows).blocks() : explorerFor(rows).map()),
       el('p', { class: 'exit-hint muted small' }, 'Pulsa Esc para salir del modo proyector. Se actualiza solo cada 20 segundos.'),
       el('p', { class: 'muted small footnote' },
         tab === 'interesting'
@@ -100,4 +140,5 @@
   });
 
   load().catch((err) => window.TL.showError(app, err.message));
+  api('/api/questions').then((b) => { bank = b; if (data) render(); }).catch(() => {});
 })();

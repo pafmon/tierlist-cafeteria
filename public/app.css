@@ -403,3 +403,16 @@ input:disabled { background: var(--subtle); color: var(--muted); }
 .csv-help summary { cursor: pointer; color: var(--accent); width: fit-content; }
 .csv-help ul { margin: 8px 0 0; padding-left: 18px; color: var(--ink-2); }
 .csv-help li + li { margin-top: 4px; }
+
+/* ---------- vistas alternativas en tier list y ranking ---------- */
+[hidden] { display: none !important; }
+.view-switch { display: flex; justify-content: flex-start; margin-bottom: 24px; }
+.qhead .qopen { margin-left: auto; }
+.tier-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--muted); }
+.tier-badge b { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 4px; font-weight: 500; }
+.tier-badge.empty { border: 1px dashed var(--line-strong); border-radius: 4px; padding: 0 8px; }
+.rank-badge { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rank-badge b { color: var(--accent); font-weight: 600; }
+.rank-detail { max-width: 320px; margin-top: 12px; }
+.rank-detail .small { margin-top: 4px; }
+body.projector .relmap .node text { font-size: 12px; }
