@@ -36,22 +36,21 @@
       `${plural(qs.length, 'pregunta', 'preguntas')}${round.theme ? ` sobre ${round.theme}` : ''} en ${plural(d.blocks.length, 'bloque', 'bloques')}, unidas por ${plural(relations, 'relación', 'relaciones')}.`;
     summary.textContent = `${plural(qs.length, 'pregunta', 'preguntas')} del ranking «${title}», agrupadas por bloque.`;
 
-    // Sin pregunta elegida, el panel de la derecha invita a pulsar una y propone las más valoradas.
-    const topIds = scoreIdx ? Object.entries(scoreIdx).filter(([, s]) => s.votes).sort((a, b) => a[1].pos - b[1].pos).slice(0, 5).map(([id]) => id) : [];
-    const byId = Object.fromEntries(qs.map((q) => [q.id, q]));
-    const emptyDetail = (select) => [
-      el('div', { class: 'eyebrow' }, 'Ficha de la pregunta'),
-      el('p', { class: 'small', style: { color: 'var(--ink-2)', margin: '0 0 8px' } }, 'Pulsa una pregunta del mapa para ver aquí su texto completo y con qué otras se relaciona.'),
-      topIds.length ? [
-        el('div', { class: 'small', style: { fontWeight: 500, margin: '16px 0 8px' } }, 'Las más valoradas'),
-        el('ol', { class: 'rellist top-list' }, topIds.map((id) => el('li', {},
-          el('button', { type: 'button', onclick: () => select(id) }, el('b', {}, `${scoreIdx[id].pos}º`), el('span', {}, byId[id].title)))))] : null,
+    // Un único panel a la derecha: "Cómo leerlo" al principio y la ficha de la pregunta al pulsar una.
+    const howto = () => [
+      el('div', { class: 'eyebrow' }, 'Cómo leerlo'),
+      el('ul', { class: 'small howto-list' },
+        el('li', {}, 'Cada punto es una pregunta. El color indica su bloque.'),
+        el('li', {}, 'Las líneas unen preguntas relacionadas: tratan el mismo dilema desde otro ángulo.'),
+        scoreIdx ? el('li', {}, 'Cuanto más grande es el punto, más interés ha despertado en el ranking.') : null,
+        el('li', {}, 'Pasa el ratón por una pregunta para ver sus relaciones y púlsala para ver aquí su ficha. Después puedes ir pulsando otras.')),
     ];
+    const detailAction = (select) => el('button', { type: 'button', class: 'help-corner', title: 'Cómo leer el mapa', 'aria-label': 'Cómo leer el mapa', onclick: () => select(null) }, '?');
 
     let mapEl = null;
     const hero = window.TL.explorer({
       blocks: d.blocks, questions: qs, onOpen: goToRow, openLabel: 'Ver en la lista',
-      hideTop10: Boolean(scoreIdx), labelMax: 30, emptyDetail,
+      hideTop10: Boolean(scoreIdx), labelMax: 30, emptyDetail: howto, detailAction,
       annotate: scoreIdx ? (q) => {
         const s = scoreIdx[q.id];
         if (!s || !s.votes) return {};
@@ -80,19 +79,16 @@
           : 'La participación es por invitación: abre el enlace personal que te han enviado.'),
       round.rankingUrl ? el('a', { class: 'btn ghost', href: round.rankingUrl }, 'Ver el ranking') : null);
 
-    const howto = el('section', { class: 'howto' },
-      el('div', { class: 'eyebrow' }, 'Cómo leerlo'),
-      el('ul', { class: 'small' },
-        el('li', {}, 'Cada punto es una pregunta. El color indica su bloque.'),
-        el('li', {}, 'Las líneas unen preguntas relacionadas: tratan el mismo dilema desde otro ángulo.'),
-        scoreIdx ? el('li', {}, 'Cuanto más grande es el punto, más interés ha despertado en el ranking.') : null,
-        el('li', {}, 'Pasa el ratón por una pregunta para ver sus relaciones y púlsala para ver su ficha.')));
+    const howtoLink = el('button', { type: 'button', class: 'howto-link small', onclick: () => {
+      hero.select(null);
+      if (window.matchMedia('(max-width: 1100px)').matches) detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } }, el('span', { class: 'help-dot', 'aria-hidden': 'true' }, '?'), 'Cómo leerlo');
 
     mapEl.replaceChildren(
-      el('div', { class: 'hero-left' }, document.getElementById('hero-head'), el('div', { class: 'eyebrow legend-title' }, 'Bloques'), legend),
+      el('div', { class: 'hero-left' }, document.getElementById('hero-head'), el('div', { class: 'eyebrow legend-title' }, 'Bloques'), legend, howtoLink),
       el('div', { class: 'hero-center' }, chart, cta,
         el('p', { class: 'hero-scroll-hint small muted' }, 'Desliza el mapa para verlo entero y toca una pregunta para ver su ficha.')),
-      el('div', { class: 'hero-right' }, howto, detail));
+      el('div', { class: 'hero-right' }, detail));
     heroMap.replaceChildren(mapEl);
     if (chart.scrollWidth > chart.clientWidth) chart.scrollLeft = (chart.scrollWidth - chart.clientWidth) / 2;
 

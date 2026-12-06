@@ -456,13 +456,17 @@ body.projector .relmap .node text { font-size: 12px; }
 .legend-title { margin: 16px 0 -4px; }
 .is-hero .map-legend { flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
 .is-hero .map-legend .legend-score { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); width: 100%; color: var(--muted); }
-.howto { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 20px; }
-.howto ul { margin: 0; padding-left: 18px; color: var(--ink-2); }
-.howto li + li { margin-top: 6px; }
-.is-hero .reldetail { position: static; background: var(--bg); padding: 16px 20px; }
+.howto-list { margin: 0; padding-left: 18px; color: var(--ink-2); }
+.howto-list li + li { margin-top: 8px; }
+.is-hero .reldetail { position: relative; background: var(--bg); padding: 16px 20px; }
+.help-corner { position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); font: 500 0.75rem/1 var(--sans); cursor: pointer; transition: color var(--t), border-color var(--t); }
+.help-corner:hover, .help-corner:focus-visible { color: var(--accent); border-color: var(--accent); }
+.is-hero .reldetail h3 { padding-right: 24px; }
+.howto-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; width: fit-content; }
+.howto-link:hover, .howto-link:focus-visible { color: var(--accent); }
+.help-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid currentColor; display: inline-grid; place-items: center; font-size: 0.6875rem; font-weight: 500; }
 .is-hero .reldetail h3 { font-size: 1.125rem; }
 .is-hero .reldetail .rellist button { padding: 2px 8px; }
-.top-list b { font-weight: 600; color: var(--accent); min-width: 24px; font-variant-numeric: tabular-nums; }
 .is-hero .relchart { width: 100%; border: none; background: transparent; padding: 0; }
 .is-hero .relmap { width: 100%; height: max(440px, calc(100vh - 186px)); max-height: 920px; }
 .is-hero .relmap .node text { font-size: 13px; }

@@ -5,6 +5,7 @@
 //   ex.blocks()  → nodo con la jerarquía bloque → pregunta → relacionadas
 //   ex.map()     → nodo con el diagrama radial y el panel de detalle
 //
+// detailAction(select), si existe, añade un control arriba a la derecha de la ficha.
 // emptyDetail(select), si existe, sustituye al texto "Cómo leerlo" del panel cuando no hay ninguna pregunta elegida.
 // annotate(q) puede devolver { badge: Node, detail: Node, prefix: '1', color: '#…', weight: 0..1 }.
 // onOpen(id), si existe, añade una acción por pregunta (por ejemplo, colocarla en la tier list).
@@ -257,6 +258,7 @@ window.TL.explorer = (opts) => {
     const q = byId[selected];
     const a = annotate(q) || {};
     window.TL.mount(box,
+      opts.detailAction ? opts.detailAction(select) : null,
       el('div', { class: 'eyebrow' }, blockName[q.block]),
       el('h3', {}, q.title),
       q.top10 && !opts.hideTop10 ? el('span', { class: 'tag', style: { display: 'inline-block', marginBottom: '8px' } }, 'Top 10') : null,
