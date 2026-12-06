@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Tu tier list · CafeterIA</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="wrap" id="app">
+    <p class="muted">Cargando… (si la app estaba dormida puede tardar hasta un minuto)</p>
+  </div>
+
+  <div class="bottom-bar hidden" id="bar">
+    <span class="muted small" id="counter"></span>
+    <span class="status-pill" id="saveStatus">Sin cambios</span>
+    <button class="btn primary" id="submitBtn">He terminado</button>
+    <a class="btn hidden" id="rankingLink" href="#">Ver ranking general →</a>
+  </div>
+
+  <script src="/vendor/Sortable.min.js"></script>
+  <script src="/common.js"></script>
+  <script src="/tierlist.js"></script>
+</body>
+</html>

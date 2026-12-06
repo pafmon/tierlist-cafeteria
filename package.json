@@ -1,0 +1,24 @@
+{
+  "name": "cafeteria-tierlist",
+  "version": "1.0.0",
+  "description": "Tier list colaborativa de preguntas para debates sobre IA en educación",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "start:local": "node server.js --driver=local",
+    "start:atlas": "node server.js --driver=atlas",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@seald-io/nedb": "^4.1.2",
+    "express": "^4.22.3",
+    "mongodb": "^6.22.0",
+    "sortablejs": "^1.15.7"
+  }
+}

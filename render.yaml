@@ -1,0 +1,20 @@
+# Blueprint de Render: crea el servicio web gratuito con un clic.
+# En Render: New > Blueprint > elige este repositorio.
+services:
+  - type: web
+    name: cafeteria-tierlist
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DB_DRIVER
+        value: atlas
+      - key: MONGODB_URI
+        sync: false   # Render te la pedirá al crear el servicio
+      - key: ADMIN_KEY
+        sync: false   # Render te la pedirá al crear el servicio

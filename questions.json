@@ -1,0 +1,59 @@
+{
+  "blocks": [
+    { "id": "CC", "name": "Competencias y contenidos" },
+    { "id": "EV", "name": "Evaluación" },
+    { "id": "ET", "name": "Desigualdad, ética y sostenibilidad" },
+    { "id": "PR", "name": "Profesorado y universidad" },
+    { "id": "EM", "name": "Empleabilidad y profesión" }
+  ],
+  "questions": [
+    { "id": "CC-1", "block": "CC", "icon": "⌨️", "title": "Programación", "top10": true, "text": "¿Será necesario saber programar para ser ingeniero del software en 2035?" },
+    { "id": "CC-2", "block": "CC", "icon": "📐", "title": "Fundamentos científicos", "top10": true, "text": "¿Debemos seguir enseñando matemáticas, algoritmos y estructuras de datos con la misma profundidad si la IA puede resolver esos problemas?" },
+    { "id": "CC-3", "block": "CC", "icon": "🏋️", "title": "Esfuerzo y aprendizaje", "top10": false, "text": "¿Eliminar la dificultad de una tarea mediante la IA supone eliminar también la oportunidad de aprender?" },
+    { "id": "CC-4", "block": "CC", "icon": "🧠", "title": "Autonomía intelectual", "top10": false, "text": "¿Existen competencias profesionales que, por principio, nunca deberíamos delegar en una IA?" },
+    { "id": "CC-5", "block": "CC", "icon": "🎨", "title": "Creatividad", "top10": false, "text": "¿La generalización de la IA provocará que todos los estudiantes diseñen soluciones similares?" },
+    { "id": "CC-6", "block": "CC", "icon": "🔍", "title": "Pensamiento crítico", "top10": false, "text": "¿Será más importante saber cuestionar una solución que saber construirla?" },
+    { "id": "CC-7", "block": "CC", "icon": "🤝", "title": "Aprendizaje colaborativo", "top10": true, "text": "¿Qué ocurrirá con el trabajo en equipo cuando los alumnos prefieran consultar a una IA antes que a sus compañeros?" },
+
+    { "id": "EV-1", "block": "EV", "icon": "🎯", "title": "Objeto de la evaluación", "top10": false, "text": "¿Debemos evaluar al estudiante o al binomio estudiante-IA?" },
+    { "id": "EV-2", "block": "EV", "icon": "🧰", "title": "Uso de herramientas", "top10": false, "text": "¿Es hacer trampas utilizar en un examen las mismas herramientas que se utilizan en el mundo profesional?" },
+    { "id": "EV-3", "block": "EV", "icon": "📦", "title": "Producto frente a aprendizaje", "top10": false, "text": "¿Debemos evaluar la calidad del software desarrollado o lo que ha aprendido el estudiante al desarrollarlo?" },
+    { "id": "EV-4", "block": "EV", "icon": "✍️", "title": "Autoría", "top10": false, "text": "¿Qué porcentaje de un trabajo debe haber realizado personalmente un estudiante para merecer un aprobado?" },
+    { "id": "EV-5", "block": "EV", "icon": "⚖️", "title": "Productividad frente a conocimiento", "top10": true, "text": "¿Quién merece mejor nota: el estudiante que desarrolla una aplicación excelente con IA o el que desarrolla una aplicación mediocre sin ella?" },
+    { "id": "EV-6", "block": "EV", "icon": "📝", "title": "Exámenes tradicionales", "top10": false, "text": "¿Deberían desaparecer los exámenes escritos de programación?" },
+    { "id": "EV-7", "block": "EV", "icon": "🤖", "title": "Evaluación automatizada", "top10": false, "text": "¿Es legítimo que una IA evalúe trabajos realizados por otra IA?" },
+    { "id": "EV-8", "block": "EV", "icon": "🎤", "title": "Evaluación oral", "top10": false, "text": "¿Debería ser obligatorio defender oralmente cualquier software entregado por un estudiante?" },
+    { "id": "EV-9", "block": "EV", "icon": "🔌", "title": "Dependencia tecnológica", "top10": false, "text": "¿Debería suspender un alumno que demuestra ser competente con IA, pero incompetente sin ella?" },
+    { "id": "EV-10", "block": "EV", "icon": "🗂️", "title": "Memorización", "top10": false, "text": "¿Tiene sentido evaluar conocimientos que pueden obtenerse instantáneamente mediante IA?" },
+    { "id": "EV-11", "block": "EV", "icon": "⏱️", "title": "Valoración del esfuerzo", "top10": false, "text": "¿Debe valorarse el esfuerzo invertido cuando dos estudiantes consiguen el mismo resultado en tiempos radicalmente diferentes?" },
+    { "id": "EV-12", "block": "EV", "icon": "🐛", "title": "Nuevos métodos de evaluación", "top10": true, "text": "¿Deberíamos sustituir los exámenes de programación por exámenes de detección y corrección de errores generados por IA?" },
+    { "id": "EV-13", "block": "EV", "icon": "🧩", "title": "Evaluación personalizada", "top10": false, "text": "¿Sería justo que cada estudiante realizara un examen diferente, generado por IA en función de sus capacidades?" },
+    { "id": "EV-14", "block": "EV", "icon": "🙋", "title": "Contribución individual", "top10": true, "text": "¿Cómo distinguimos la aportación de cada estudiante en un proyecto colectivo desarrollado con agentes inteligentes?" },
+    { "id": "EV-15", "block": "EV", "icon": "🧾", "title": "Evaluación continua", "top10": false, "text": "¿Deberíamos evaluar todo el proceso de desarrollo mediante el registro de las interacciones del estudiante con la IA?" },
+    { "id": "EV-16", "block": "EV", "icon": "🎲", "title": "Azar tecnológico", "top10": false, "text": "¿Es justo que la nota de un estudiante dependa de la calidad de una respuesta no determinista de la IA?" },
+    { "id": "EV-17", "block": "EV", "icon": "🕊️", "title": "Libertad tecnológica", "top10": false, "text": "¿Debería poder un estudiante negarse a utilizar IA sin que ello perjudique su calificación?" },
+    { "id": "EV-18", "block": "EV", "icon": "⚠️", "title": "Responsabilidad sobre los resultados", "top10": false, "text": "¿Debe penalizarse al estudiante por los errores introducidos por su IA, aunque no haya generado personalmente ese código?" },
+    { "id": "EV-19", "block": "EV", "icon": "📈", "title": "Nivel de exigencia", "top10": false, "text": "Si la IA permite desarrollar en horas lo que antes requería semanas, ¿deberíamos exigir proyectos mucho más complejos para aprobar?" },
+    { "id": "EV-20", "block": "EV", "icon": "🏅", "title": "Valor de las calificaciones", "top10": false, "text": "Si todos los alumnos pueden entregar trabajos técnicamente excelentes mediante IA, ¿qué significado tendrá un sobresaliente?" },
+    { "id": "EV-21", "block": "EV", "icon": "🕵️", "title": "Integridad académica", "top10": false, "text": "¿Estamos intentando detectar el uso de la IA cuando lo que realmente deberíamos detectar es la ausencia de aprendizaje?" },
+
+    { "id": "ET-1", "block": "ET", "icon": "💸", "title": "Brecha económica", "top10": true, "text": "¿El coste de la IA creará estudiantes de primera clase y estudiantes de segunda clase?" },
+    { "id": "ET-2", "block": "ET", "icon": "🏰", "title": "Soberanía tecnológica", "top10": false, "text": "¿Estamos dejando el futuro de la educación universitaria en manos de unas pocas multinacionales?" },
+    { "id": "ET-3", "block": "ET", "icon": "©️", "title": "Propiedad intelectual", "top10": false, "text": "¿De quién es realmente un trabajo de fin de grado desarrollado fundamentalmente por una IA?" },
+    { "id": "ET-4", "block": "ET", "icon": "🔒", "title": "Privacidad", "top10": false, "text": "¿Es legítimo exigir a un estudiante que utilice herramientas de IA comerciales y les ceda sus datos para superar una asignatura?" },
+    { "id": "ET-5", "block": "ET", "icon": "📹", "title": "Vigilancia académica", "top10": true, "text": "¿Hasta qué punto estamos dispuestos a sacrificar la privacidad de los estudiantes para garantizar la integridad académica?" },
+    { "id": "ET-6", "block": "ET", "icon": "🌍", "title": "Sostenibilidad", "top10": false, "text": "¿Es justificable el coste energético de utilizar IA de forma masiva en la educación?" },
+    { "id": "ET-7", "block": "ET", "icon": "🛡️", "title": "Responsabilidad profesional", "top10": false, "text": "¿Es aceptable que un ingeniero certifique un software que no es capaz de comprender en su totalidad?" },
+    { "id": "ET-8", "block": "ET", "icon": "🖥️", "title": "IA propia en la universidad", "top10": true, "text": "¿Podemos permitirnos (profesorado y alumnado) seguir pagando suscripciones y API keys a lo largo del tiempo? ¿O es momento ya de unir esfuerzos entre universidades y gestionar servidores propios con IA local/on premise?" },
+
+    { "id": "PR-1", "block": "PR", "icon": "🧑‍🏫", "title": "Papel del profesor", "top10": false, "text": "¿Qué puede aportar un profesor universitario que no pueda aportar un tutor de IA personalizado?" },
+    { "id": "PR-2", "block": "PR", "icon": "⏳", "title": "Duración de los estudios", "top10": false, "text": "¿Tiene sentido mantener carreras de cuatro años cuando la tecnología cambia radicalmente cada pocos meses?" },
+    { "id": "PR-3", "block": "PR", "icon": "🪪", "title": "Competencias del profesorado", "top10": false, "text": "¿Deberían los profesores acreditar periódicamente sus competencias en IA para poder seguir impartiendo docencia?" },
+    { "id": "PR-4", "block": "PR", "icon": "🏛️", "title": "Legitimidad de la titulación", "top10": false, "text": "¿Podemos garantizar a la sociedad que un graduado posee realmente las competencias que certifica su expediente académico?" },
+
+    { "id": "EM-1", "block": "EM", "icon": "🪜", "title": "Experiencia profesional", "top10": true, "text": "Si la IA sustituye a los programadores júnior, ¿de dónde saldrán los ingenieros sénior del futuro?" },
+    { "id": "EM-2", "block": "EM", "icon": "🪑", "title": "Oferta universitaria", "top10": false, "text": "¿Deberíamos reducir las plazas universitarias de Ingeniería Informática ante una posible reducción de la demanda de profesionales?" },
+    { "id": "EM-3", "block": "EM", "icon": "🎓", "title": "Valor del título universitario", "top10": true, "text": "¿Seguirá siendo necesario un título de ingeniero cuando cualquier persona pueda construir productos software complejos mediante lenguaje natural?" },
+    { "id": "EM-4", "block": "EM", "icon": "🧭", "title": "Finalidad de la educación", "top10": false, "text": "Si la IA llega a realizar mejor que los humanos la mayoría de las tareas intelectuales, ¿para qué deberíamos educar?" }
+  ]
+}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Participar · CafeterIA</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="wrap" style="max-width:560px">
+    <div class="brand">CafeterIA</div>
+    <h1 id="title">Cargando…</h1>
+    <p class="muted" id="desc"></p>
+    <div class="panel" id="resume" hidden>
+      <p>Ya empezaste una tier list en este navegador.</p>
+      <a class="btn primary" id="resumeLink" href="#">Continuar donde lo dejé →</a>
+    </div>
+    <form class="panel" id="form" hidden>
+      <label class="field"><span>¿Cómo te llamas?</span>
+        <input type="text" id="name" maxlength="80" autocomplete="name" required placeholder="Nombre y apellido">
+      </label>
+      <button class="btn primary" type="submit">Empezar mi tier list</button>
+      <p class="muted small" id="msg"></p>
+    </form>
+  </div>
+  <script src="/common.js"></script>
+  <script>
+    (async () => {
+      const { api } = window.TL;
+      const slug = decodeURIComponent(location.pathname.split('/').pop());
+      const key = `cafeteria:open:${slug}`;
+      const $ = (id) => document.getElementById(id);
+      try {
+        const r = await api(`/api/rounds/${encodeURIComponent(slug)}`);
+        $('title').textContent = r.title;
+        $('desc').textContent = r.description || 'Ordena las preguntas según cuánto te interesa debatirlas.';
+        const saved = localStorage.getItem(key);
+        if (saved) { $('resume').hidden = false; $('resumeLink').href = `/t/${encodeURIComponent(saved)}`; }
+        if (r.status !== 'open') { $('desc').textContent = 'Esta ronda está cerrada.'; return; }
+        if (r.mode !== 'open') { $('desc').textContent = 'Esta ronda funciona con enlaces personales: usa el enlace que te han enviado.'; return; }
+        $('form').hidden = false;
+        $('form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          $('msg').textContent = 'Creando…';
+          try {
+            const { token } = await api(`/api/rounds/${encodeURIComponent(slug)}/join`, { method: 'POST', body: { name: $('name').value } });
+            localStorage.setItem(key, token);
+            location.href = `/t/${encodeURIComponent(token)}`;
+          } catch (err) { $('msg').textContent = err.message; }
+        });
+      } catch (err) {
+        $('title').textContent = 'Ronda no encontrada';
+        $('desc').textContent = err.message;
+      }
+    })();
+  </script>
+</body>
+</html>
