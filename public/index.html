@@ -10,12 +10,30 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="/app.css">
 </head>
-<body>
+<body class="landing">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-inner">
+      <div class="hero-top">
+        <div class="brand">CafeterIA</div>
+        <nav class="row small">
+          <a class="btn ghost" href="#preguntas">Todas las preguntas</a>
+          <a class="btn ghost" href="/admin">Administración</a>
+        </nav>
+      </div>
+      <div id="hero-map" class="hero-map">
+        <div class="hero-head" id="hero-head">
+          <h1 id="hero-title">El mapa del debate</h1>
+          <p class="lead" id="hero-summary">Cómo se conectan las preguntas sobre IA y educación que vamos a debatir.</p>
+        </div>
+        <p class="muted">Cargando el mapa…</p>
+      </div>
+    </div>
+  </section>
+
   <div class="wrap">
     <section class="intro">
-      <div class="brand">CafeterIA</div>
-      <h1>¿De qué debatimos?</h1>
-      <p class="lead" style="margin-top:16px">Cada persona ordena en una tier list (S, A, B, C, D) las preguntas sobre IA y educación que más le interesa debatir. Después se combinan todas en un ranking común.</p>
+      <h2 class="section-title">¿De qué debatimos?</h2>
+      <p class="lead" style="margin-top:8px">Cada persona ordena en una tier list (S, A, B, C, D) las preguntas que más le interesa debatir. Después se combinan todas en un ranking común.</p>
       <div class="panel">
         <h2>¿Te han invitado?</h2>
         <p class="muted">Abre el enlace que recibiste. Puede ser personal (<code>/t/…</code>) o general para todo el grupo (<code>/o/…</code>).</p>
@@ -23,19 +41,16 @@
       <p class="small muted">¿Organizas la sesión? <a href="/admin">Panel de administración</a></p>
     </section>
 
-    <section class="explore" id="explore" aria-labelledby="explore-title">
+    <section class="explore" id="preguntas" aria-labelledby="explore-title">
       <div class="toolbar">
         <div>
-          <h2 class="section-title" id="explore-title">Las preguntas</h2>
+          <h2 class="section-title" id="explore-title">Todas las preguntas</h2>
           <p class="muted small" id="explore-summary" style="margin:0"></p>
         </div>
-        <div class="row">
-          <a class="btn ghost" href="/api/questions.csv" download="preguntas-cafeteria.csv">
-            <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
-            Descargar CSV
-          </a>
-          <div class="tabs" role="tablist" id="explore-tabs"></div>
-        </div>
+        <a class="btn ghost" href="/api/questions.csv" download="preguntas-cafeteria.csv">
+          <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          Descargar CSV
+        </a>
       </div>
       <div id="explore-view"><p class="muted">Cargando preguntas…</p></div>
     </section>

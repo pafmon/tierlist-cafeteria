@@ -440,3 +440,39 @@ body.projector .relmap .node text { font-size: 12px; }
 .score-chip { font-size: 0.75rem; font-weight: 500; font-variant-numeric: tabular-nums; padding: 0 8px; border-radius: 4px; border: 1px solid var(--line-strong); color: var(--ink-2); }
 .score-chip.none { color: var(--muted); border-style: dashed; font-weight: 400; }
 @media (max-width: 700px) { .score-note { margin-left: 0; width: 100%; } }
+
+/* ---------- landing: el mapa como protagonista ---------- */
+.hero { background: var(--surface); border-bottom: 1px solid var(--line); }
+.hero-inner { max-width: 1360px; margin: 0 auto; padding: 24px 32px 40px; }
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.hero-top .brand { margin: 0; }
+.hero-head h1 { font-size: clamp(2.25rem, 4vw, 3.25rem); letter-spacing: -0.02em; line-height: 1.1; }
+.hero-head .lead { margin: 16px 0 0; }
+.explorer-map.is-hero {
+  display: grid; grid-template-columns: 340px minmax(0, 1fr); column-gap: 48px; row-gap: 24px;
+  grid-template-areas: "head chart" "legend chart" "detail chart" "hint chart";
+  grid-template-rows: auto auto 1fr auto; align-items: start;
+}
+.is-hero .relwrap { display: contents; }
+.is-hero .hero-head { grid-area: head; padding-top: 24px; }
+.is-hero .map-legend { grid-area: legend; flex-direction: column; gap: 6px; margin: 0; }
+.is-hero .reldetail { grid-area: detail; position: static; background: var(--bg); }
+.is-hero .relchart { grid-area: chart; border: none; background: transparent; padding: 0; }
+.is-hero .relmap { height: min(calc(100vh - 96px), 880px); min-height: 560px; width: 100%; }
+.is-hero .relmap .node text { font-size: 12px; }
+.hero-scroll-hint { grid-area: hint; display: none; margin: 0; }
+body.landing .wrap { padding-top: 64px; }
+body.landing .explore { margin-top: 64px; }
+
+@media (max-width: 960px) {
+  .explorer-map.is-hero { grid-template-columns: 1fr; grid-template-areas: "head" "legend" "chart" "hint" "detail"; grid-template-rows: none; }
+  .is-hero .map-legend { flex-direction: row; gap: 8px 16px; }
+  .is-hero .hero-head { padding-top: 8px; }
+  .is-hero .relchart { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  .is-hero .relmap { min-width: 640px; height: auto; min-height: 0; }
+  .hero-scroll-hint { display: block; }
+}
+@media (max-width: 700px) {
+  .hero-inner { padding: 16px 16px 32px; }
+  .hero-top nav .btn { padding: 4px 8px; }
+}
