@@ -67,7 +67,7 @@
     const { blocks, questions } = questionsData;
     const checks = {};
     const count = el('span', { class: 'muted small' });
-    const updateCount = () => { count.textContent = `${Object.values(checks).filter((c) => c.checked).length} seleccionadas`; };
+    const updateCount = () => { count.textContent = `${Object.values(checks).filter((c) => c.checked).length} seleccionadas`; refreshPickView(); };
     const setAll = (fn) => { for (const q of questions) checks[q.id].checked = fn(q); updateCount(); };
 
     const picker = el('div', {}, blocks.map((b) => el('div', { class: 'qpick-block' },
@@ -77,6 +77,44 @@
         checks[q.id] = cb;
         return el('label', { title: q.text }, cb, el('span', {}, q.title), q.top10 ? el('span', { class: 'tag' }, 'Top 10') : null);
       })))));
+    // Vistas alternativas para elegir: por bloques y mapa de relaciones.
+    let pickView = 'list';
+    let pickSelected = null;
+    let related = null;
+    const pickArea = el('div', {}, picker);
+    const toggle = (id) => { checks[id].checked = !checks[id].checked; updateCount(); };
+    function pickExplorer() {
+      return window.TL.explorer({
+        blocks, questions: related,
+        selected: pickSelected,
+        onSelect: (id) => { pickSelected = id; },
+        annotate: (q) => {
+          const on = checks[q.id] && checks[q.id].checked;
+          const btn = el('button', { type: 'button', class: 'pick-toggle' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => toggle(q.id) },
+            on ? icon('check', 14) : icon('plus', 14), on ? 'Incluida' : 'Añadir');
+          return { badge: btn, color: on ? 'var(--accent)' : null };
+        },
+        mapLegend: [
+          el('span', {}, el('i', { class: 'dot-solid', style: { background: 'var(--accent)' } }), 'Incluida en la ronda'),
+          el('span', {}, el('i', { class: 'dot-hollow' }), 'No incluida')],
+        mapHint: 'Cada punto es una pregunta del banco, agrupada por bloque. Las rellenas son las que entrarán en la ronda. Pulsa una para ver sus relaciones y añadirla o quitarla.',
+      });
+    }
+    function refreshPickView() {
+      if (!pickArea || pickView === 'list' || !related) return;
+      const y = window.scrollY;
+      const ex = pickExplorer();
+      pickArea.replaceChildren(pickView === 'blocks' ? ex.blocks() : ex.map());
+      window.scrollTo(0, y);
+    }
+    const pickTabs = el('div', { class: 'tabs', role: 'tablist', hidden: true });
+    function renderPickTabs() {
+      const btn = (id, label) => el('button', { type: 'button', class: 'btn' + (pickView === id ? ' active' : ''), role: 'tab',
+        onclick: () => { pickView = id; renderPickTabs(); if (id === 'list') pickArea.replaceChildren(picker); else refreshPickView(); } }, label);
+      pickTabs.replaceChildren(btn('list', 'Lista'), btn('blocks', 'Por bloques'), btn('map', 'Mapa de relaciones'));
+    }
+    renderPickTabs();
+    api('/api/questions').then((d) => { related = d.questions; pickTabs.hidden = false; }).catch(() => {});
     updateCount();
 
     const title = el('input', { type: 'text', value: 'CafeterIA · ¿De qué debatimos?', maxlength: '80' });
@@ -110,7 +148,8 @@
           el('button', { type: 'button', class: 'btn small', onclick: () => setAll((q) => q.top10) }, 'Top 10'),
           el('button', { type: 'button', class: 'btn small', onclick: () => setAll(() => true) }, 'Lista larga (todas)'),
           el('button', { type: 'button', class: 'btn small', onclick: () => setAll(() => false) }, 'Ninguna')),
-        picker),
+        el('div', { class: 'view-switch', style: { margin: '16px 0' } }, pickTabs),
+        pickArea),
       el('div', { class: 'field' }, el('span', { style: { fontWeight: 500, display: 'block', marginBottom: '8px' } }, 'Cómo participa la gente'),
         el('label', { class: 'small', style: { display: 'block', marginBottom: '8px' } }, modeTokens, ' Solo enlaces personales (nadie vota dos veces)'),
         el('label', { class: 'small', style: { display: 'block' } }, modeOpen, ' Enlaces personales y un enlace general: quien entra escribe su nombre o participa de forma anónima')),

@@ -79,7 +79,7 @@ window.TL.explorer = (opts) => {
   // ---------- mapa de relaciones ----------
   function renderMap() {
     const n = questions.length;
-    const size = 700, c = size / 2;
+    const size = 760, c = size / 2;
     const R = n <= 16 ? 150 : 172;
     const GAP = n <= 16 ? 0.6 : 1.5;
     const order = blocks.flatMap((b) => questions.filter((q) => q.block === b.id));
@@ -193,14 +193,14 @@ window.TL.explorer = (opts) => {
       a.badge ? el('div', { style: { marginBottom: '8px' } }, a.badge) : null,
       el('p', { class: 'small', style: { color: 'var(--ink-2)' } }, q.text),
       a.detail || null,
-      opts.onOpen ? el('button', { class: 'btn small', style: { marginTop: '8px' }, onclick: () => opts.onOpen(q.id) }, openLabel) : null,
+      opts.onOpen ? el('button', { class: 'btn small', type: 'button', style: { marginTop: '8px' }, onclick: () => opts.onOpen(q.id) }, openLabel) : null,
       q.related.length
         ? [el('div', { class: 'small', style: { fontWeight: 500, margin: '16px 0 8px' } }, `Relacionada con (${q.related.length})`),
           el('ul', { class: 'rellist' }, q.related.map((id) => el('li', {},
             el('button', { type: 'button', onclick: () => select(id) },
               el('i', { style: { background: tone[byId[id].block] } }), el('span', {}, byId[id].title)))))]
         : el('p', { class: 'small muted', style: { marginTop: '16px' } }, 'Sin relaciones con otras preguntas de esta lista.'),
-      el('button', { class: 'btn ghost small', style: { marginTop: '16px' }, onclick: () => select(null) }, icon('x'), 'Quitar selección'));
+      el('button', { class: 'btn ghost small', type: 'button', style: { marginTop: '16px' }, onclick: () => select(null) }, icon('x'), 'Quitar selección'));
   }
 
   return { blocks: renderBlocks, map: renderMap, select, count: questions.length };
