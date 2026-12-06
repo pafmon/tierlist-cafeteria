@@ -1,5 +1,5 @@
 (() => {
-  const { api, el, toast, tierColor } = window.TL;
+  const { api, el, toast, tierColor, tierInk, icon, cleanTitle } = window.TL;
   const token = decodeURIComponent(location.pathname.split('/').pop());
   const app = document.getElementById('app');
   const bar = document.getElementById('bar');
@@ -24,7 +24,6 @@
     return el(
       'div',
       { class: 'qcard', dataset: { id: q.id }, title: q.text, tabindex: '0', role: 'button', 'aria-label': `${q.title}: ${q.text}` },
-      el('span', { class: 'icon', 'aria-hidden': 'true' }, q.icon),
       el('span', { class: 't' }, q.title)
     );
   }
@@ -60,7 +59,7 @@
         body: { placements: currentPlacements(), submit: Boolean(submit) },
       });
       state.submittedAt = res.submittedAt;
-      setStatus('Guardado ✓', 'ok');
+      setStatus('Guardado', 'ok');
       if (submit) afterSubmit();
     } catch (err) {
       setStatus(err.message, 'err');
@@ -72,11 +71,12 @@
   }
 
   function afterSubmit() {
-    submitBtn.textContent = 'Enviada ✓';
+    submitBtn.replaceChildren(icon('check'), 'Enviada');
     submitBtn.title = 'Puedes seguir cambiándola mientras la ronda esté abierta';
     const vis = state.round.rankingVisibility;
     if (vis === 'public' || vis === 'afterSubmit') {
       rankingLink.href = `/r/${encodeURIComponent(state.round.slug)}?token=${encodeURIComponent(token)}`;
+      rankingLink.replaceChildren('Ver ranking general', icon('arrowRight'));
       rankingLink.classList.remove('hidden');
     }
   }
@@ -105,24 +105,30 @@
           state.round.tiers.map((t) =>
             el('button', {
               class: current === t ? 'current' : '',
-              style: { background: tierColor(t) },
+              style: { background: tierColor(t), color: tierInk(t) },
+              'aria-label': `${t}: ${state.round.tierLabels[t] || ''}`,
               title: state.round.tierLabels[t],
               onclick: () => { moveTo(id, t); close(); },
             }, t)
           ),
-          el('button', { style: { background: '#eee' }, onclick: () => { moveTo(id, 'tray'); close(); } }, 'Quitar')
         );
+    const block = (state.blocks || []).find((b) => b.id === q.block);
     const backdrop = el(
       'div',
       { class: 'sheet-backdrop', onclick: (e) => { if (e.target === backdrop) close(); } },
       el(
         'div',
         { class: 'sheet', role: 'dialog', 'aria-modal': 'true' },
-        el('div', { class: 'big', 'aria-hidden': 'true' }, q.icon),
+        el('div', { class: 'eyebrow' }, block ? block.name : 'Pregunta'),
         el('h3', {}, q.title),
         el('div', { class: 'text' }, q.text),
-        buttons,
-        el('div', { style: { marginTop: '14px', textAlign: 'right' } }, el('button', { class: 'btn', onclick: close }, 'Cerrar'))
+        el('div', { class: 'actions' },
+          buttons || el('span'),
+          el('div', { class: 'row' },
+            !readOnly && current !== 'tray'
+              ? el('button', { class: 'btn ghost', onclick: () => { moveTo(id, 'tray'); close(); } }, 'Quitar')
+              : null,
+            el('button', { class: 'btn', onclick: close }, 'Cerrar')))
       )
     );
     document.addEventListener('keydown', function onKey(e) {
@@ -152,8 +158,8 @@
       return el(
         'div',
         { class: 'tier-row' },
-        el('div', { class: 'tier-label', style: { background: tierColor(t) } },
-          el('span', { class: 'letter' }, t),
+        el('div', { class: 'tier-label' },
+          el('span', { class: 'letter', style: { background: tierColor(t), color: tierInk(t) } }, t),
           el('span', { class: 'desc' }, round.tierLabels[t] || '')),
         drop
       );
@@ -163,18 +169,24 @@
 
     window.TL.mount(app, 
       el('header', { class: 'top' },
-        el('div', {}, el('div', { class: 'brand' }, 'CafeterIA'), el('h1', {}, round.title)),
-        el('div', { class: 'muted' }, `Hola, ${name} 👋`)),
-      round.description ? el('p', {}, round.description) : null,
-      el('p', { class: 'muted small' },
-        'Arrastra cada pregunta a la fila que mejor refleje cuánto te interesa debatirla, o tócala para leerla completa y colocarla con un botón (lo más cómodo en el móvil). Se guarda sola.'),
+        el('div', {}, el('div', { class: 'brand' }, 'CafeterIA'), el('h1', {}, cleanTitle(round.title))),
+        el('div', { class: 'side' },
+          el('span', { class: 'muted small' }, name),
+          el('button', {
+            class: 'btn ghost small tip',
+            type: 'button',
+            'data-tip': 'Arrastra cada pregunta a la fila que mejor refleje cuánto te interesa debatirla, o tócala para leerla completa y colocarla con un botón. Los cambios se guardan solos.',
+          }, icon('info'), 'Cómo funciona'))),
+      round.description ? el('p', { class: 'lead' }, round.description) : null,
       el('div', { class: 'tiers' }, rows),
-      el('div', { class: 'tray-wrap' }, el('h2', {}, 'Preguntas sin clasificar'), tray)
+      el('div', { class: 'tray-wrap' }, el('h2', {}, 'Sin clasificar'), tray)
     );
 
     const opts = {
       group: 'tiers',
-      animation: 150,
+      animation: 180,
+      easing: 'cubic-bezier(0.2, 0, 0, 1)',
+      dragClass: 'sortable-drag',
       delay: 120,
       delayOnTouchOnly: true,
       ghostClass: 'sortable-ghost',
@@ -200,7 +212,7 @@
 
   submitBtn.addEventListener('click', () => {
     const left = document.querySelectorAll('#tray .qcard').length;
-    if (left > 0) toast(`Quedan ${left} sin clasificar; no contarán en el ranking`);
+    if (left > 0) toast(`Quedan ${left} preguntas sin clasificar; no contarán en el ranking`);
     clearTimeout(saveTimer);
     setStatus('Enviando…');
     save(true);

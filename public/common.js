@@ -1,6 +1,47 @@
 // Utilidades compartidas por todas las páginas.
 window.TL = (() => {
   const TIER_COLORS = { S: 'var(--tier-S)', A: 'var(--tier-A)', B: 'var(--tier-B)', C: 'var(--tier-C)', D: 'var(--tier-D)' };
+  const TIER_INKS = { S: 'var(--tier-S-ink)', A: 'var(--tier-A-ink)', B: 'var(--tier-B-ink)', C: 'var(--tier-C-ink)', D: 'var(--tier-D-ink)' };
+
+  // Iconos de línea (trazos de Lucide, licencia ISC), monocromos con currentColor.
+  const ICONS = {
+    info: ['circle:12,12,10', 'M12 16v-4', 'M12 8h.01'],
+    refresh: ['M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8', 'M21 3v5h-5', 'M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16', 'M8 16H3v5'],
+    presentation: ['M2 3h20', 'M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3', 'm7 21 5-5 5 5'],
+    check: ['M20 6 9 17l-5-5'],
+    arrowRight: ['M5 12h14', 'm12 5 7 7-7 7'],
+    arrowLeft: ['m12 19-7-7 7-7', 'M19 12H5'],
+    plus: ['M5 12h14', 'M12 5v14'],
+    x: ['M18 6 6 18', 'm6 6 12 12'],
+    download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'm7 10 5 5 5-5', 'M12 15V3'],
+    lock: ['M7 11V7a5 5 0 0 1 10 0v4', 'rect:3,11,18,11,2'],
+    unlock: ['M7 11V7a5 5 0 0 1 9.9-1', 'rect:3,11,18,11,2'],
+    chart: ['M3 3v16a2 2 0 0 0 2 2h16', 'M18 17V9', 'M13 17V5', 'M8 17v-3'],
+    trash: ['M3 6h18', 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6', 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'],
+  };
+  function icon(name, size = 16) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    for (const [k, v] of Object.entries({ width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: 'ico' })) svg.setAttribute(k, v);
+    for (const d of ICONS[name] || []) {
+      let node;
+      if (d.startsWith('circle:')) {
+        const [cx, cy, r] = d.slice(7).split(',');
+        node = document.createElementNS(NS, 'circle'); node.setAttribute('cx', cx); node.setAttribute('cy', cy); node.setAttribute('r', r);
+      } else if (d.startsWith('rect:')) {
+        const [x, y, w, h, rx] = d.slice(5).split(',');
+        node = document.createElementNS(NS, 'rect');
+        for (const [k, v] of Object.entries({ x, y, width: w, height: h, rx })) node.setAttribute(k, v);
+      } else {
+        node = document.createElementNS(NS, 'path'); node.setAttribute('d', d);
+      }
+      svg.append(node);
+    }
+    return svg;
+  }
+
+  // Quita el prefijo de marca de un título ("CafeterIA · …") para no repetirlo junto a la marca.
+  function cleanTitle(t) { return String(t || '').replace(/^\s*CafeterIA\s*[·:|\-–—]\s*/i, '') || String(t || ''); }
 
   async function api(path, opts = {}) {
     const headers = { ...(opts.headers || {}) };
@@ -59,7 +100,8 @@ window.TL = (() => {
     }
   }
 
-  function tierColor(t) { return TIER_COLORS[t] || '#ccc'; }
+  function tierColor(t) { return TIER_COLORS[t] || 'var(--line-strong)'; }
+  function tierInk(t) { return TIER_INKS[t] || 'var(--ink)'; }
 
   function fmtDate(iso) {
     if (!iso) return '';
@@ -75,5 +117,5 @@ window.TL = (() => {
     container.replaceChildren(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
   }
 
-  return { api, el, toast, copy, tierColor, fmtDate, showError, mount };
+  return { api, el, toast, copy, tierColor, tierInk, icon, cleanTitle, fmtDate, showError, mount };
 })();

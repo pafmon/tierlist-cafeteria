@@ -162,7 +162,7 @@ async function main() {
     if (!b) return res.status(404).json({ error: 'Enlace no válido' });
     const r = await store.getRound(b.roundSlug);
     if (!r) return res.status(404).json({ error: 'La ronda ya no existe' });
-    res.json({ name: b.name, placements: b.placements || {}, submittedAt: b.submittedAt, round: publicRound(r) });
+    res.json({ name: b.name, placements: b.placements || {}, submittedAt: b.submittedAt, round: publicRound(r), blocks: data.blocks });
   }));
 
   app.put('/api/ballot/:token', wrap(async (req, res) => {

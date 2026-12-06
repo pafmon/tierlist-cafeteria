@@ -1,5 +1,5 @@
 (() => {
-  const { api, el, toast, copy, fmtDate } = window.TL;
+  const { api, el, toast, copy, fmtDate, icon } = window.TL;
   const app = document.getElementById('app');
   const KEY = 'cafeteria:adminKey';
   const TEMPLATE_KEY = 'cafeteria:emailTemplate';
@@ -17,9 +17,9 @@
 
   function header(...right) {
     return el('header', { class: 'top' },
-      el('div', {}, el('div', { class: 'brand' }, 'CafeterIA · Administración'), el('h1', {}, 'Rondas de tier list')),
+      el('div', {}, el('div', { class: 'brand' }, 'CafeterIA · Administración'), el('h1', {}, 'Rondas')),
       el('div', { class: 'row' }, ...right,
-        el('button', { class: 'btn small', onclick: () => { localStorage.removeItem(KEY); route(); } }, 'Salir')));
+        el('button', { class: 'btn ghost', onclick: () => { localStorage.removeItem(KEY); route(); } }, 'Salir')));
   }
 
   // ---------- login ----------
@@ -42,7 +42,7 @@
   async function renderList() {
     const rounds = await api('/api/admin/rounds');
     window.TL.mount(app, 
-      header(el('a', { class: 'btn primary', href: '#new' }, '+ Nueva ronda')),
+      header(el('a', { class: 'btn primary', href: '#new' }, icon('plus'), 'Nueva ronda')),
       rounds.length
         ? el('div', { class: 'panel' }, el('table', { class: 'grid' },
             el('thead', {}, el('tr', {}, el('th', {}, 'Ronda'), el('th', {}, 'Preguntas'), el('th', {}, 'Enviadas'), el('th', {}, 'Estado'), el('th', {}, 'Creada'))),
@@ -70,7 +70,7 @@
       el('div', { class: 'qpick' }, questions.filter((q) => q.block === b.id).map((q) => {
         const cb = el('input', { type: 'checkbox', value: q.id, checked: q.top10, onchange: updateCount });
         checks[q.id] = cb;
-        return el('label', { title: q.text }, cb, el('span', {}, q.icon), el('span', {}, q.title, q.top10 ? ' ★' : ''));
+        return el('label', { title: q.text }, cb, el('span', {}, q.title), q.top10 ? el('span', { class: 'tag' }, 'Top 10') : null);
       })))));
     updateCount();
 
@@ -100,20 +100,20 @@
       el('h2', {}, 'Nueva ronda'),
       el('label', { class: 'field' }, el('span', {}, 'Título'), title),
       el('label', { class: 'field' }, el('span', {}, 'Texto de bienvenida (opcional)'), desc),
-      el('div', { class: 'field' }, el('span', { style: { fontWeight: 600 } }, 'Preguntas '), count,
-        el('div', { class: 'row', style: { margin: '6px 0' } },
-          el('button', { type: 'button', class: 'btn small', onclick: () => setAll((q) => q.top10) }, 'Top 10 ★'),
+      el('div', { class: 'field' }, el('span', { style: { fontWeight: 500, display: 'inline' } }, 'Preguntas '), count,
+        el('div', { class: 'row', style: { margin: '8px 0 16px' } },
+          el('button', { type: 'button', class: 'btn small', onclick: () => setAll((q) => q.top10) }, 'Top 10'),
           el('button', { type: 'button', class: 'btn small', onclick: () => setAll(() => true) }, 'Lista larga (todas)'),
           el('button', { type: 'button', class: 'btn small', onclick: () => setAll(() => false) }, 'Ninguna')),
         picker),
-      el('div', { class: 'field' }, el('span', { style: { fontWeight: 600, display: 'block', marginBottom: '4px' } }, 'Cómo participa la gente'),
-        el('label', { style: { display: 'block' } }, modeTokens, ' Enlace personal por persona (recomendado: nadie vota dos veces)'),
-        el('label', { style: { display: 'block' } }, modeOpen, ' Enlace abierto: cada persona escribe su nombre')),
+      el('div', { class: 'field' }, el('span', { style: { fontWeight: 500, display: 'block', marginBottom: '8px' } }, 'Cómo participa la gente'),
+        el('label', { class: 'small', style: { display: 'block', marginBottom: '8px' } }, modeTokens, ' Enlace personal por persona (recomendado: nadie vota dos veces)'),
+        el('label', { class: 'small', style: { display: 'block' } }, modeOpen, ' Enlace abierto: cada persona escribe su nombre')),
       el('label', { class: 'field' }, el('span', {}, '¿Quién ve el ranking?'), vis),
       el('label', { class: 'field' }, el('span', {}, 'Participantes (puedes añadir más después)'), names),
       el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit' }, 'Crear ronda y generar enlaces'), el('a', { class: 'btn', href: '#' }, 'Cancelar')),
       msg);
-    window.TL.mount(app, header(el('a', { class: 'btn', href: '#' }, '← Rondas')), form);
+    window.TL.mount(app, header(el('a', { class: 'btn ghost', href: '#' }, icon('arrowLeft'), 'Rondas')), form);
   }
 
   // ---------- detalle de ronda ----------
@@ -147,45 +147,45 @@
         el('td', {}, el('div', { class: 'row' },
           el('button', { class: 'btn small', onclick: () => copy(p.link) }, 'Copiar enlace'),
           el('button', { class: 'btn small', onclick: () => copy(msgFor(p)) }, 'Copiar mensaje'),
-          el('button', { class: 'btn small danger', onclick: async () => {
+          el('button', { class: 'btn small ghost danger icon-only', title: `Eliminar a ${p.name}`, 'aria-label': `Eliminar a ${p.name}`, onclick: async () => {
             if (!confirm(`¿Eliminar a ${p.name} y su tier list?`)) return;
             await api(`/api/admin/ballots/${encodeURIComponent(p.token)}`, { method: 'DELETE' });
             renderRound(slug);
-          } }, '✕')))))));
+          } }, icon('x'))))))));
 
     const newNames = el('textarea', { style: { minHeight: '80px' }, placeholder: 'Un nombre por línea' });
     const vis = el('select', { style: { width: 'auto' }, onchange: (e) => patch({ rankingVisibility: e.target.value }) },
       Object.entries(VIS_LABELS).map(([v, l]) => el('option', { value: v, selected: r.rankingVisibility === v }, l)));
 
     window.TL.mount(app, 
-      header(el('a', { class: 'btn', href: '#' }, '← Rondas')),
+      header(el('a', { class: 'btn ghost', href: '#' }, icon('arrowLeft'), 'Rondas')),
       el('div', { class: 'panel' },
         el('h2', {}, r.title),
         el('p', { class: 'muted small' }, `${r.questionIds.length} preguntas · ${submitted} de ${d.participants.length} listas enviadas · creada ${fmtDate(r.createdAt)}`),
-        el('div', { class: 'row', style: { marginBottom: '10px' } },
-          el('a', { class: 'btn primary', href: d.links.ranking, target: '_blank', rel: 'noopener' }, '📊 Ver ranking'),
+        el('div', { class: 'row', style: { marginBottom: '16px' } },
+          el('a', { class: 'btn primary', href: d.links.ranking, target: '_blank', rel: 'noopener' }, icon('chart'), 'Ver ranking'),
           el('button', { class: 'btn', onclick: () => copy(d.links.ranking) }, 'Copiar enlace del ranking'),
           r.status === 'open'
-            ? el('button', { class: 'btn', onclick: () => patch({ status: 'closed' }) }, '🔒 Cerrar ronda')
-            : el('button', { class: 'btn', onclick: () => patch({ status: 'open' }) }, '🔓 Reabrir ronda'),
-          el('button', { class: 'btn', onclick: () => downloadWithKey(`${base}/export.json`, `ronda-${slug}.json`) }, '⬇️ Exportar JSON'),
+            ? el('button', { class: 'btn', onclick: () => patch({ status: 'closed' }) }, icon('lock'), 'Cerrar ronda')
+            : el('button', { class: 'btn', onclick: () => patch({ status: 'open' }) }, icon('unlock'), 'Reabrir ronda'),
+          el('button', { class: 'btn', onclick: () => downloadWithKey(`${base}/export.json`, `ronda-${slug}.json`) }, icon('download'), 'Exportar JSON'),
           el('button', { class: 'btn danger', onclick: async () => {
             if (!confirm('¿Eliminar la ronda y TODAS sus tier lists? No se puede deshacer.')) return;
             await api(base, { method: 'DELETE' });
             location.hash = '#';
           } }, 'Eliminar ronda')),
         el('div', { class: 'row' }, el('span', { class: 'small' }, '¿Quién ve el ranking?'), vis),
-        d.links.open ? el('div', { class: 'row', style: { marginTop: '10px' } },
+        d.links.open ? el('div', { class: 'row', style: { marginTop: '16px' } },
           el('span', { class: 'small' }, 'Enlace abierto:'), el('code', {}, d.links.open),
           el('button', { class: 'btn small', onclick: () => copy(d.links.open) }, 'Copiar')) : null),
       el('div', { class: 'panel' },
         el('h2', {}, `Participantes (${d.participants.length})`),
-        el('div', { class: 'row', style: { marginBottom: '10px' } },
-          el('button', { class: 'btn', onclick: () => downloadWithKey(`${base}/links.csv`, `enlaces-${slug}.csv`) }, '⬇️ Descargar CSV'),
+        el('div', { class: 'row', style: { marginBottom: '16px' } },
+          el('button', { class: 'btn', onclick: () => downloadWithKey(`${base}/links.csv`, `enlaces-${slug}.csv`) }, icon('download'), 'Descargar CSV'),
           el('button', { class: 'btn', onclick: () => copy(d.participants.map((p) => `${p.name}\t${p.link}`).join('\n')) }, 'Copiar nombres y enlaces'),
           el('button', { class: 'btn', onclick: () => copy(d.participants.filter((p) => !p.submittedAt).map((p) => `${p.name}\t${p.link}`).join('\n')) }, 'Copiar solo pendientes')),
         d.participants.length ? table : el('p', { class: 'muted' }, 'Aún no hay participantes.'),
-        el('h3', { style: { marginTop: '16px', fontSize: '1rem' } }, 'Añadir participantes'),
+        el('h2', { style: { margin: '32px 0 8px' } }, 'Añadir participantes'),
         newNames,
         el('button', { class: 'btn', style: { marginTop: '8px' }, onclick: async () => {
           try { await api(`${base}/participants`, { method: 'POST', body: { names: newNames.value } }); renderRound(slug); }
