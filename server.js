@@ -121,9 +121,8 @@ const DEFAULT_TIER_LABELS = {
 };
 
 // ---------- app ----------
-async function main() {
-  const store = await createStore();
-  // Los rankings creados cuando había un banco global pasan a guardar una copia de sus preguntas.
+// Los rankings creados cuando había un banco global pasan a guardar una copia de sus preguntas.
+async function migrate(store) {
   const legacy = await store.getQuestionBank();
   if (legacy) TEMPLATE = { ...legacy, theme: 'IA y educación' };
   for (const r of await store.listRounds()) {
@@ -133,6 +132,16 @@ async function main() {
     bank.questions.sort((a, b) => order[a.id] - order[b.id]);
     await store.updateRound(r.slug, { ...bank, questionIds: bank.questions.map((q) => q.id), theme: r.theme ?? TEMPLATE.theme });
   }
+}
+
+// Los mensajes de error de MongoDB pueden incluir la cadena de conexión: nunca la mostramos.
+const hideUri = (msg) => String(msg).replace(/mongodb(\+srv)?:\/\/\S+/g, 'mongodb://***');
+
+async function main() {
+  // El servidor escucha en cuanto arranca (Render necesita ver el puerto abierto) y conecta con la
+  // base de datos en paralelo, reintentando si falla. Mientras tanto la API responde 503.
+  let store = null;
+  let dbError = 'Conectando con la base de datos…';
   const app = express();
   app.set('trust proxy', true);
   app.disable('x-powered-by');
@@ -143,6 +152,8 @@ async function main() {
     res.set('Referrer-Policy', 'no-referrer');
     next();
   });
+
+  app.use(['/api', '/healthz'], (req, res, next) => (store ? next() : res.status(503).json({ ok: false, error: dbError })));
 
   // Estáticos
   const pub = path.join(__dirname, 'public');
@@ -512,7 +523,24 @@ async function main() {
     res.status(500).json({ error: 'Error interno' });
   });
 
-  app.listen(PORT, () => console.log(`CafeterIA tier list escuchando en el puerto ${PORT} (almacén: ${store.kind})`));
+  app.listen(PORT, '0.0.0.0', () => console.log(`CafeterIA tier list escuchando en el puerto ${PORT}`));
+
+  for (let attempt = 1; !store; attempt++) {
+    try {
+      const s = await createStore();
+      await migrate(s);
+      store = s;
+      console.log(`Base de datos lista (almacén: ${s.kind})`);
+    } catch (err) {
+      dbError = 'La base de datos no responde; reintentando…';
+      console.error(`No se pudo conectar con la base de datos (intento ${attempt}): ${hideUri(err.message)}`);
+      const m = `${err.name} ${err.message}`;
+      if (/querySrv|ENOTFOUND/i.test(m)) console.error('Pista: revisa MONGODB_URI; no se encuentra el servidor de esa dirección.');
+      else if (/SSL|TLS|ServerSelection/i.test(m)) console.error('Pista: en MongoDB Atlas, Network Access debe permitir la IP del servidor (en Render, 0.0.0.0/0).');
+      else if (/auth/i.test(m)) console.error('Pista: el usuario o la contraseña de MONGODB_URI no son correctos.');
+      await new Promise((r) => setTimeout(r, 10000));
+    }
+  }
 }
 
 main().catch((err) => {

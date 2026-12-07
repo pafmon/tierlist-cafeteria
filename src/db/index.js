@@ -21,7 +21,7 @@ async function connectDb(env = process.env) {
   if (driver === 'atlas') {
     if (!env.MONGODB_URI) throw new Error('DB_DRIVER=atlas necesita MONGODB_URI');
     const { MongoClient } = require('mongodb');
-    client = new MongoClient(env.MONGODB_URI, { maxPoolSize: 10 });
+    client = new MongoClient(env.MONGODB_URI, { maxPoolSize: 10, serverSelectionTimeoutMS: 10000 });
   } else {
     client = new NedbClient({ dir: env.DB_PATH || null });
   }
